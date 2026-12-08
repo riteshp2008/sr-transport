@@ -1,0 +1,91 @@
+# FleetFlow Security Design
+
+## 1. Authentication and Authorization
+
+- Supabase Auth manages identities and password security.
+- FastAPI verifies every JWT server-side.
+- The backend loads role and company from the database rather than trusting frontend claims.
+- Employees have no public registration route.
+- Admins create employee identities and initial credentials.
+- Active/inactive status is enforced on every protected request.
+- Route dependencies compose authentication, role, and company authorization.
+
+## 2. Tenant Isolation
+
+Every business query must include `company_id` from the authenticated database profile. Resource lookups must include both the resource ID and company ID. Cross-company IDs return `404` or `403` without data disclosure.
+
+The browser must not receive Supabase service-role credentials. Direct Supabase access must use least-privilege RLS and is not required for business operations.
+
+## 3. Password and Session Security
+
+- Never store plaintext passwords.
+- Use Supabase/Auth secure password handling.
+- Temporary passwords require first-login password change.
+- Password reset is admin-controlled or verified through a secure reset workflow.
+- Sessions use short-lived access tokens and secure refresh handling.
+- Logout revokes or invalidates the applicable session as supported by auth provider configuration.
+- Never log credentials or JWT values.
+
+## 4. API Security
+
+- HTTPS is mandatory in deployed environments.
+- CORS is restricted to trusted frontend origins.
+- Apply rate limits to authentication and mutation endpoints.
+- Validate all request bodies with Pydantic v2.
+- Use parameterized SQLAlchemy queries.
+- Do not expose stack traces or internal database errors.
+- Use correlation IDs for logs and support diagnostics.
+- Use idempotency keys for offline and retryable mutations.
+- Reject unexpected file types and scan or isolate uploaded documents.
+
+## 5. Database Security
+
+- Use least-privilege database credentials for application processes.
+- Keep migration credentials separate from runtime credentials.
+- Store secrets in environment variables or a deployment secret manager.
+- Enable TLS for database connections.
+- Use PostgreSQL constraints and transactions.
+- Enable row-level security if direct client access is introduced.
+- Restrict audit table writes to backend audit services.
+
+## 6. Audit and Correction Controls
+
+Audit-sensitive operations include:
+
+- Truck and employee create/edit/archive
+- Assignment changes
+- Status changes
+- Odometer edits
+- Daily-log corrections
+- Password reset
+- Export creation
+- Settings changes
+
+Audit records are append-only and include actor, previous values, new values, reason, and timestamp.
+
+Completed trip edits require explicit authorization and a reason.
+
+## 7. Frontend Security
+
+- Avoid storing tokens in insecure browser storage.
+- Do not place service keys in `NEXT_PUBLIC_*` variables.
+- Sanitize rendered user content.
+- Use accessibility-safe confirmation dialogs for destructive operations.
+- Hide unauthorized controls while still enforcing authorization in the API.
+- Offline data must be treated as local and never trusted as server-confirmed.
+
+## 8. Reporting Security
+
+- Reports are always tenant-scoped.
+- Report URLs and export files must not expose predictable public access.
+- Export access is restricted to authorized admins.
+- Export logs avoid storing sensitive file content.
+- Prefer temporary signed storage URLs or direct streaming.
+
+## 9. Operational Controls
+
+- Rotate production secrets periodically.
+- Create and test PostgreSQL backups.
+- Configure centralized application and audit logs without secrets.
+- Monitor authentication failures, idempotency conflicts, sync failures, and migration health.
+- Do not use production credentials in tests or developer environments.

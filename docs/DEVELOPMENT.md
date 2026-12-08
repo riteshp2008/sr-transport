@@ -1,0 +1,107 @@
+# FleetFlow Development Guide
+
+## 1. Prerequisites
+
+- Node.js compatible with the selected stable Next.js 16 release
+- Python 3.12 for local development and container builds
+- PostgreSQL for local development
+- Supabase project for auth and optional storage
+- Docker and Docker Compose optional
+
+Never install canary or experimental framework versions.
+
+## 2. Environment Setup
+
+Copy `.env.example` and supply separate local credentials:
+
+```text
+DATABASE_URL=
+SUPABASE_URL=
+SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+SUPABASE_JWT_SECRET=
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+NEXT_PUBLIC_API_URL=
+NEXTAUTH_SECRET=
+```
+
+Only server processes receive service-role credentials.
+
+## 3. Local Commands
+
+Frontend:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+npm run lint
+npm run typecheck
+npm test
+```
+
+Backend:
+
+```powershell
+cd backend
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+uvicorn main:app --reload
+pytest
+alembic upgrade head
+```
+
+Docker Compose may provide PostgreSQL and combined local orchestration.
+
+## 4. Code Standards
+
+- TypeScript strict mode.
+- Pydantic v2 for API contracts.
+- SQLAlchemy 2.x declarative mapping.
+- Alembic for all database changes.
+- Repository and service separation.
+- FastAPI route handlers remain thin.
+- React components do not own business rules.
+- Stable, explicit enums instead of stringly typed statuses.
+- UUID idempotency keys on offline mutations.
+- Structured errors and correlation IDs.
+
+## 5. Testing
+
+Backend tests use Pytest and realistic tenant data. Minimum areas:
+
+- Authentication and role authorization
+- Company isolation
+- Employee truck assignment visibility
+- Trip transitions and odometer validation
+- Daily-log uniqueness
+- Idempotency and concurrent synchronization
+- Audit logging
+- Excel workbook structure
+
+Frontend tests cover:
+
+- Form validation
+- Authentication route handling
+- Offline queue state transitions
+- Synchronization success/failure
+- Access-aware UI behavior
+
+Production credentials must never be used in tests.
+
+## 6. Validation Before a Phase is Complete
+
+Run the smallest relevant lint, typecheck, and test commands, then expand validation based on changed surfaces. Fix all reported errors. Update API, database, and architecture documents when contracts or schemas change.
+
+## 7. Deployment Checklist
+
+- Configure separate staging and production secrets.
+- Run migrations before production traffic rollout.
+- Verify HTTPS and CORS.
+- Verify Supabase Auth redirect URLs.
+- Run backend health checks.
+- Build and test the PWA service worker.
+- Verify database backups.
+- Run production smoke tests for login, trip creation, daily log, and report download.
