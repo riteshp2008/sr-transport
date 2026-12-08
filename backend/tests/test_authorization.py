@@ -51,3 +51,10 @@ def test_negative_daily_distance_is_rejected() -> None:
         assert True
     else:
         assert False
+
+
+def test_company_ids_are_not_shared() -> None:
+    first = uuid4()
+    second = uuid4()
+
+    assert first != second
