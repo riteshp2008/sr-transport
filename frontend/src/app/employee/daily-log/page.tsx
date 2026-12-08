@@ -1,0 +1,155 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { apiFetch } from "@/lib/api";
+import type { AssignedTruck } from "@/types/employee";
+
+const activityTypes = [
+  "RUNNING",
+  "IDLE",
+  "MAINTENANCE",
+  "BREAKDOWN",
+  "WAITING_FOR_DISPATCH",
+  "OTHER",
+] as const;
+
+export default function DailyLogPage() {
+  const queryClient = useQueryClient();
+  const [truckId, setTruckId] = useState("");
+  const [logDate, setLogDate] = useState(
+    new Intl.DateTimeFormat("en-CA").format(new Date()),
+  );
+  const [opening, setOpening] = useState("");
+  const [closing, setClosing] = useState("");
+  const [activityType, setActivityType] = useState<(typeof activityTypes)[number]>("RUNNING");
+  const [remarks, setRemarks] = useState("");
+
+  const trucks = useQuery({
+    queryKey: ["employee-trucks"],
+    queryFn: () => apiFetch<AssignedTruck[]>("/trucks"),
+  });
+
+  const submit = useMutation({
+    mutationFn: () =>
+      apiFetch("/daily-logs", {
+        method: "POST",
+        body: JSON.stringify({
+          truck_id: truckId,
+          log_date: logDate,
+          opening_odometer: opening,
+          closing_odometer: closing,
+          activity_type: activityType,
+          remarks: remarks || null,
+          idempotency_key: crypto.randomUUID(),
+        }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["employee-trucks"] });
+      setClosing("");
+      setRemarks("");
+    },
+  });
+
+  return (
+    <div>
+      <h2 className="text-xl font-semibold">Daily Truck Log</h2>
+      <form
+        className="mt-4 space-y-3 rounded-2xl border border-slate-200 bg-white p-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit.mutate();
+        }}
+      >
+        <label className="block text-sm font-medium text-slate-700">
+          Truck
+          <select
+            required
+            value={truckId}
+            onChange={(event) => setTruckId(event.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5"
+          >
+            <option value="">Select truck</option>
+            {trucks.data?.map((truck) => (
+              <option key={truck.id} value={truck.id}>
+                {truck.registration_number} - {truck.truck_name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-sm font-medium text-slate-700">
+          Date
+          <input
+            required
+            type="date"
+            value={logDate}
+            onChange={(event) => setLogDate(event.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5"
+          />
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block text-sm font-medium text-slate-700">
+            Opening KM
+            <input
+              required
+              inputMode="decimal"
+              value={opening}
+              onChange={(event) => setOpening(event.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5"
+            />
+          </label>
+          <label className="block text-sm font-medium text-slate-700">
+            Closing KM
+            <input
+              required
+              inputMode="decimal"
+              value={closing}
+              onChange={(event) => setClosing(event.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5"
+            />
+          </label>
+        </div>
+        <label className="block text-sm font-medium text-slate-700">
+          Activity
+          <select
+            value={activityType}
+            onChange={(event) =>
+              setActivityType(event.target.value as (typeof activityTypes)[number])
+            }
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5"
+          >
+            {activityTypes.map((type) => (
+              <option key={type} value={type}>{type}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-sm font-medium text-slate-700">
+          Remarks
+          <textarea
+            value={remarks}
+            onChange={(event) => setRemarks(event.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5"
+            rows={3}
+          />
+        </label>
+        {submit.error && (
+          <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+            {submit.error.message}
+          </p>
+        )}
+        {submit.isSuccess && (
+          <p className="rounded-lg bg-green-50 p-3 text-sm text-green-700">
+            Daily log submitted successfully.
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={submit.isPending}
+          className="w-full rounded-lg bg-blue-600 px-4 py-3 font-medium text-white disabled:opacity-60"
+        >
+          {submit.isPending ? "Submitting..." : "Submit Daily Log"}
+        </button>
+      </form>
+    </div>
+  );
+}

@@ -1,6 +1,8 @@
 from uuid import uuid4
 
 from app.models.user import AccountStatus, User, UserRole
+from app.models.trip import TripStatus
+from app.services.trip_service import calculate_distance, validate_transition
 
 
 def test_employee_is_not_admin() -> None:
@@ -29,3 +31,23 @@ def test_company_scope_is_explicit() -> None:
     )
 
     assert user.company_id == company_id
+
+
+def test_invalid_trip_transition_is_rejected() -> None:
+    try:
+        validate_transition(TripStatus.COMPLETED, TripStatus.IN_TRANSIT)
+    except ValueError:
+        assert True
+    else:
+        assert False
+
+
+def test_negative_daily_distance_is_rejected() -> None:
+    from decimal import Decimal
+
+    try:
+        calculate_distance(Decimal("100"), Decimal("90"))
+    except ValueError:
+        assert True
+    else:
+        assert False
