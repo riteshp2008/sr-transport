@@ -2,7 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { apiFetch } from "@/lib/api";
+import { ApiError, apiFetch } from "@/lib/api";
+import { enqueueMutation } from "@/lib/offlineQueue";
 import type { AssignedTruck } from "@/types/employee";
 
 const activityTypes = [
@@ -24,6 +25,7 @@ export default function DailyLogPage() {
   const [closing, setClosing] = useState("");
   const [activityType, setActivityType] = useState<(typeof activityTypes)[number]>("RUNNING");
   const [remarks, setRemarks] = useState("");
+  const [submittedOffline, setSubmittedOffline] = useState(false);
 
   const trucks = useQuery({
     queryKey: ["employee-trucks"],
@@ -31,10 +33,8 @@ export default function DailyLogPage() {
   });
 
   const submit = useMutation({
-    mutationFn: () =>
-      apiFetch("/daily-logs", {
-        method: "POST",
-        body: JSON.stringify({
+    mutationFn: async () => {
+      const body = JSON.stringify({
           truck_id: truckId,
           log_date: logDate,
           opening_odometer: opening,
@@ -42,9 +42,32 @@ export default function DailyLogPage() {
           activity_type: activityType,
           remarks: remarks || null,
           idempotency_key: crypto.randomUUID(),
-        }),
-      }),
-    onSuccess: () => {
+      });
+      try {
+        return await apiFetch("/daily-logs", {
+          method: "POST",
+          body,
+        });
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 0) {
+          await enqueueMutation({
+            id: crypto.randomUUID(),
+            path: "/daily-logs",
+            method: "POST",
+            body,
+          });
+          return { offline: true };
+        }
+        throw error;
+      }
+    },
+    onSuccess: (data) => {
+      setSubmittedOffline(
+        typeof data === "object" &&
+          data !== null &&
+          "offline" in data &&
+          data.offline === true,
+      );
       queryClient.invalidateQueries({ queryKey: ["employee-trucks"] });
       setClosing("");
       setRemarks("");
@@ -137,7 +160,12 @@ export default function DailyLogPage() {
             {submit.error.message}
           </p>
         )}
-        {submit.isSuccess && (
+        {submit.isSuccess && submittedOffline && (
+          <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+            Daily log saved locally and pending synchronization.
+          </p>
+        )}
+        {submit.isSuccess && !submittedOffline && (
           <p className="rounded-lg bg-green-50 p-3 text-sm text-green-700">
             Daily log submitted successfully.
           </p>

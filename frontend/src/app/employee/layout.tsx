@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ClipboardCheck, LayoutDashboard, Route, Truck } from "lucide-react";
 import Link from "next/link";
+import { OfflineStatus } from "@/components/offline-status";
 
 const navigation = [
   { label: "Today", href: "/employee", icon: LayoutDashboard },
@@ -23,7 +24,12 @@ export default function EmployeeLayout({
           <span className="rounded-full bg-white/10 px-3 py-1 text-xs">Employee</span>
         </div>
       </header>
-      <main className="mx-auto max-w-3xl p-4">{children}</main>
+      <main className="mx-auto max-w-3xl p-4">
+        <div className="mb-3">
+          <OfflineStatus />
+        </div>
+        {children}
+      </main>
       <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-slate-200 bg-white px-2 py-2 md:hidden">
         {navigation.map(({ label, href, icon: Icon }) => (
           <Link key={href} href={href} className="flex flex-col items-center gap-1 py-1 text-xs text-slate-600">

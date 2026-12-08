@@ -2,7 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { apiFetch } from "@/lib/api";
+import { ApiError, apiFetch } from "@/lib/api";
+import { enqueueMutation } from "@/lib/offlineQueue";
 import type { AssignedTruck, Trip } from "@/types/employee";
 
 export default function EmployeeTripsPage() {
@@ -21,16 +22,31 @@ export default function EmployeeTripsPage() {
     queryFn: () => apiFetch<Trip[]>("/trips"),
   });
   const createTrip = useMutation({
-    mutationFn: () =>
-      apiFetch<Trip>("/trips", {
-        method: "POST",
-        body: JSON.stringify({
+    mutationFn: async () => {
+      const body = JSON.stringify({
           truck_id: truckId,
           starting_location: startingLocation,
           destination,
           starting_odometer: odometer,
-        }),
-      }),
+      });
+      try {
+        return await apiFetch<Trip>("/trips", {
+          method: "POST",
+          body,
+        });
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 0) {
+          await enqueueMutation({
+            id: crypto.randomUUID(),
+            path: "/trips",
+            method: "POST",
+            body,
+          });
+          return { offline: true } as Trip & { offline: true };
+        }
+        throw error;
+      }
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["employee-trips"] });
       setStartingLocation("");

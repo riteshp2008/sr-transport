@@ -1,0 +1,17 @@
+{
+  "name": "FleetFlow",
+  "short_name": "FleetFlow",
+  "description": "Transport fleet management for SR Transports",
+  "start_url": "/employee",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#0b1f3a",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

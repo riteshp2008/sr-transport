@@ -17,6 +17,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "FleetFlow",
   description: "Transport fleet management for SR Transports",
+  manifest: "/manifest.json",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
