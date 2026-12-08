@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
-import { LayoutDashboard, Truck, Users } from "lucide-react";
+import { LayoutDashboard, Truck, Users, FileBarChart } from "lucide-react";
 import Link from "next/link";
 
 const navigation = [
   { label: "Overview", href: "/admin", icon: LayoutDashboard },
   { label: "Trucks", href: "/admin/trucks", icon: Truck },
   { label: "Employees", href: "/admin/employees", icon: Users },
+  { label: "Reports", href: "/admin/reports", icon: FileBarChart },
 ];
 
 export default function AdminLayout({
