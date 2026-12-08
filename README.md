@@ -30,3 +30,5 @@ uvicorn main:app --reload
 ```
 
 Copy `.env.example` to `.env` and replace placeholder values before using external services.
+
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for migration, smoke-test, and hosting guidance.
