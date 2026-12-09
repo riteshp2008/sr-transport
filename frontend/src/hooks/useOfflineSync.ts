@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { API_URL } from "@/lib/api";
+import { refreshAccessToken } from "@/lib/auth";
 import {
   deleteQueuedMutation,
   listPendingMutations,
@@ -33,14 +34,21 @@ export function useOfflineSync() {
       if (item.state === "SYNCED" || item.state === "SYNCING") continue;
       await updateQueuedMutation(item.id, { state: "SYNCING" });
       try {
-        const response = await fetch(`${API_URL}/api/v1${item.path}`, {
+        const request = (accessToken: string) =>
+          fetch(`${API_URL}/api/v1${item.path}`, {
           method: item.method,
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
+            Authorization: `Bearer ${accessToken}`,
           },
           body: item.body,
         });
+        let response = await request(token);
+        if (response.status === 401) {
+          const refreshedToken = await refreshAccessToken();
+          if (refreshedToken) response = await request(refreshedToken);
+          else window.dispatchEvent(new Event("fleetflow:unauthorized"));
+        }
         const body = await response.json().catch(() => null);
         if (!response.ok) {
           const temporary =

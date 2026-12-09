@@ -1,10 +1,11 @@
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials
+from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.dependencies.auth import get_current_user
-from app.dependencies.auth import bearer
+from app.core.database import get_db
+from app.dependencies.auth import bearer, get_current_user
 from app.models.user import User
 from app.schemas.auth import AuthMeResponse, ChangePasswordRequest
 
@@ -22,6 +23,7 @@ async def change_password(
     payload: ChangePasswordRequest,
     credentials: HTTPAuthorizationCredentials = Depends(bearer),
     user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ) -> None:
     if not settings.supabase_url or not settings.supabase_anon_key:
         raise HTTPException(
@@ -46,3 +48,5 @@ async def change_password(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Password could not be changed",
         )
+    user.must_change_password = False
+    db.commit()

@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError
@@ -6,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import verify_supabase_jwt
 from app.core.database import get_db
+from app.models.truck_assignment import TruckAssignment
 from app.models.user import AccountStatus, User, UserRole
 
 
@@ -39,6 +42,29 @@ def require_role(*roles: UserRole):
         return user
 
     return dependency
+
+
+def ensure_truck_assigned_to_employee(
+    db: Session,
+    user: User,
+    truck_id: UUID,
+) -> None:
+    if user.role != UserRole.EMPLOYEE:
+        return
+
+    assignment_id = db.scalar(
+        select(TruckAssignment.id).where(
+            TruckAssignment.company_id == user.company_id,
+            TruckAssignment.truck_id == truck_id,
+            TruckAssignment.employee_id == user.id,
+            TruckAssignment.is_active,
+        )
+    )
+    if assignment_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Truck is not assigned to this employee",
+        )
 
 
 def require_company_resource(request: Request, user: User) -> None:

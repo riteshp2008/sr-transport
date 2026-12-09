@@ -22,7 +22,9 @@ The browser must not receive Supabase service-role credentials. Direct Supabase 
 - Use Supabase/Auth secure password handling.
 - Temporary passwords require first-login password change.
 - Password reset is admin-controlled or verified through a secure reset workflow.
-- Sessions use short-lived access tokens and secure refresh handling.
+- The frontend stores access and rotating refresh tokens in `sessionStorage` and refreshes expired
+  access tokens through Supabase Auth. Because browser scripts can read this storage, protect the
+  frontend from script injection and consider an HttpOnly backend session before higher-risk use.
 - Logout revokes or invalidates the applicable session as supported by auth provider configuration.
 - Never log credentials or JWT values.
 

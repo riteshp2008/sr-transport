@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     supabase_anon_key: str = ""
     supabase_service_role_key: str = ""
     supabase_jwt_secret: str = ""
+    frontend_url: str = "http://localhost:3000"
 
     @field_validator("database_url", mode="before")
     @classmethod

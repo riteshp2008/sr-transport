@@ -1,38 +1,50 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
 import { API_URL } from "@/lib/api";
+import { refreshAccessToken } from "@/lib/auth";
 
 export default function ReportsPage() {
-  const [startDate, setStartDate] = useState(
-    new Date(new Date().getFullYear(), new Date().getMonth(), 1)
-      .toISOString()
-      .slice(0, 10),
-  );
-  const [endDate, setEndDate] = useState(
-    new Date().toISOString().slice(0, 10),
-  );
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      const today = new Date();
+      const formatLocalDate = (date: Date) =>
+        `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+      setStartDate(formatLocalDate(new Date(today.getFullYear(), today.getMonth(), 1)));
+      setEndDate(formatLocalDate(today));
+    });
+  }, []);
 
   async function generateReport() {
     setLoading(true);
     setError("");
     try {
-      const token = window.sessionStorage.getItem("fleetflow_access_token");
-      const response = await fetch(`${API_URL}/api/v1/reports/export`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({
-          report_type: "CUSTOM",
-          start_date: startDate,
-          end_date: endDate,
-        }),
-      });
+      let token = window.sessionStorage.getItem("fleetflow_access_token");
+      const request = (accessToken: string | null) =>
+        fetch(`${API_URL}/api/v1/reports/export`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+          },
+          body: JSON.stringify({
+            report_type: "CUSTOM",
+            start_date: startDate,
+            end_date: endDate,
+          }),
+        });
+      let response = await request(token);
+      if (response.status === 401 && token) {
+        token = await refreshAccessToken();
+        if (token) response = await request(token);
+        else window.dispatchEvent(new Event("fleetflow:unauthorized"));
+      }
       if (!response.ok) {
         const body = await response.json().catch(() => null);
         throw new Error(body?.detail ?? "Report could not be generated");
@@ -88,7 +100,7 @@ export default function ReportsPage() {
         <button
           type="button"
           onClick={() => void generateReport()}
-          disabled={loading}
+          disabled={loading || !startDate || !endDate}
           className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-3 font-medium text-white disabled:opacity-60"
         >
           <Download className="h-4 w-4" />

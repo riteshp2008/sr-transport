@@ -15,6 +15,8 @@ class AuthMeResponse(BaseModel):
     account_status: AccountStatus
     must_change_password: bool
 
+    model_config = {"from_attributes": True}
+
 
 class ChangePasswordRequest(BaseModel):
     new_password: str = Field(min_length=12)

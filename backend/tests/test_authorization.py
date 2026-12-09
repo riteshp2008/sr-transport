@@ -1,7 +1,13 @@
+from unittest.mock import Mock
 from uuid import uuid4
 
-from app.models.user import AccountStatus, User, UserRole
+import pytest
+from fastapi import HTTPException
+
+from app.dependencies.auth import ensure_truck_assigned_to_employee
 from app.models.trip import TripStatus
+from app.models.user import AccountStatus, User, UserRole
+from app.schemas.auth import AuthMeResponse
 from app.services.trip_service import calculate_distance, validate_transition
 
 
@@ -58,3 +64,53 @@ def test_company_ids_are_not_shared() -> None:
     second = uuid4()
 
     assert first != second
+
+
+def test_employee_cannot_access_unassigned_truck() -> None:
+    employee = User(
+        auth_user_id=uuid4(),
+        full_name="Test Employee",
+        username="employee",
+        role=UserRole.EMPLOYEE,
+        account_status=AccountStatus.ACTIVE,
+        company_id=uuid4(),
+    )
+    db = Mock()
+    db.scalar.return_value = None
+
+    with pytest.raises(HTTPException) as exc_info:
+        ensure_truck_assigned_to_employee(db, employee, uuid4())
+
+    assert exc_info.value.status_code == 403
+
+
+def test_employee_can_access_assigned_truck() -> None:
+    employee = User(
+        auth_user_id=uuid4(),
+        full_name="Test Employee",
+        username="employee",
+        role=UserRole.EMPLOYEE,
+        account_status=AccountStatus.ACTIVE,
+        company_id=uuid4(),
+    )
+    db = Mock()
+    db.scalar.return_value = uuid4()
+
+    ensure_truck_assigned_to_employee(db, employee, uuid4())
+
+
+def test_auth_profile_response_serializes_user_model() -> None:
+    employee = User(
+        id=uuid4(),
+        auth_user_id=uuid4(),
+        company_id=uuid4(),
+        full_name="Test Employee",
+        username="employee",
+        role=UserRole.EMPLOYEE,
+        account_status=AccountStatus.ACTIVE,
+        must_change_password=True,
+    )
+
+    response = AuthMeResponse.model_validate(employee)
+
+    assert response.role == UserRole.EMPLOYEE

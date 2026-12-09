@@ -1,4 +1,3 @@
-import secrets
 from uuid import UUID
 
 import httpx
@@ -49,7 +48,6 @@ async def create_employee(
             detail="Employee credential service is not configured",
         )
 
-    temporary_password = secrets.token_urlsafe(24)
     headers = {
         "apikey": settings.supabase_service_role_key,
         "Authorization": f"Bearer {settings.supabase_service_role_key}",
@@ -57,13 +55,12 @@ async def create_employee(
     }
     async with httpx.AsyncClient(timeout=10) as client:
         response = await client.post(
-            f"{settings.supabase_url}/auth/v1/admin/users",
+            f"{settings.supabase_url}/auth/v1/invite",
             headers=headers,
+            params={"redirect_to": f"{settings.frontend_url.rstrip('/')}/login"},
             json={
                 "email": str(payload.email),
-                "password": temporary_password,
-                "email_confirm": True,
-                "user_metadata": {
+                "data": {
                     "full_name": payload.full_name,
                     "username": payload.username,
                 },

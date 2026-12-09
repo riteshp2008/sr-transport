@@ -20,13 +20,19 @@ SUPABASE_URL=
 SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
 SUPABASE_JWT_SECRET=
+FRONTEND_URL=http://localhost:3000
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 NEXT_PUBLIC_API_URL=
 NEXTAUTH_SECRET=
 ```
 
-Only server processes receive service-role credentials.
+Only server processes receive service-role credentials. The frontend loads root `.env` values
+for `NEXT_PUBLIC_*` settings. Never use a `NEXT_PUBLIC_` prefix for private credentials.
+
+Configure Supabase Auth's site URL and redirect allowlist for the frontend URL (including
+`/login`). The Supabase email provider must be configured for employee invitations and
+password reset emails.
 
 ## 3. Local Commands
 
@@ -37,8 +43,8 @@ cd frontend
 npm install
 npm run dev
 npm run lint
-npm run typecheck
-npm test
+npx tsc --noEmit
+npm run build
 ```
 
 Backend:
@@ -101,6 +107,7 @@ Run the smallest relevant lint, typecheck, and test commands, then expand valida
 - Run migrations before production traffic rollout.
 - Verify HTTPS and CORS.
 - Verify Supabase Auth redirect URLs.
+- Confirm employee invitations and password resets reach the configured frontend URL.
 - Run backend health checks.
 - Build and test the PWA service worker.
 - Verify database backups.

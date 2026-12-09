@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.dependencies.auth import require_role
+from app.dependencies.auth import ensure_truck_assigned_to_employee, require_role
 from app.models.idempotency import IdempotencyKey
 from app.models.truck import Truck, TruckStatus
 from app.models.truck_assignment import TruckAssignment
@@ -38,6 +38,7 @@ async def list_trips(
             TruckAssignment,
             TruckAssignment.truck_id == Trip.truck_id,
         ).where(
+            TruckAssignment.company_id == user.company_id,
             TruckAssignment.employee_id == user.id,
             TruckAssignment.is_active,
         )
@@ -111,6 +112,7 @@ async def update_trip(
     trip = db.scalar(select(Trip).where(Trip.company_id == user.company_id, Trip.id == trip_id))
     if trip is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
+    ensure_truck_assigned_to_employee(db, user, trip.truck_id)
     if payload.current_odometer < trip.current_odometer:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Odometer cannot decrease")
 
@@ -189,6 +191,7 @@ async def complete_trip(
     trip = db.scalar(select(Trip).where(Trip.company_id == user.company_id, Trip.id == trip_id))
     if trip is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
+    ensure_truck_assigned_to_employee(db, user, trip.truck_id)
     try:
         validate_transition(trip.status, TripStatus.COMPLETED)
         distance = calculate_distance(trip.starting_odometer, payload.ending_odometer)

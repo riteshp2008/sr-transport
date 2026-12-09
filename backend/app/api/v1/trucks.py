@@ -6,8 +6,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.dependencies.auth import require_role
+from app.dependencies.auth import ensure_truck_assigned_to_employee, require_role
 from app.models.truck import Truck
+from app.models.truck_assignment import TruckAssignment
 from app.models.user import User, UserRole
 from app.schemas.trucks import TruckCreate, TruckPatch, TruckResponse
 from app.services.audit_service import AuditService
@@ -23,7 +24,16 @@ async def list_trucks(
 ) -> list[Truck]:
     query = select(Truck).where(Truck.company_id == user.company_id)
     if user.role == UserRole.EMPLOYEE:
-        query = query.where(Truck.is_active)
+        query = query.where(
+            Truck.is_active,
+            Truck.id.in_(
+                select(TruckAssignment.truck_id).where(
+                    TruckAssignment.company_id == user.company_id,
+                    TruckAssignment.employee_id == user.id,
+                    TruckAssignment.is_active,
+                )
+            ),
+        )
     return list(db.scalars(query.order_by(Truck.truck_name)))
 
 
@@ -59,9 +69,13 @@ async def get_truck(
     db: Session = Depends(get_db),
     user: User = Depends(require_role(UserRole.ADMIN, UserRole.EMPLOYEE)),
 ) -> Truck:
-    truck = db.scalar(select(Truck).where(Truck.company_id == user.company_id, Truck.id == truck_id))
+    query = select(Truck).where(Truck.company_id == user.company_id, Truck.id == truck_id)
+    if user.role == UserRole.EMPLOYEE:
+        query = query.where(Truck.is_active)
+    truck = db.scalar(query)
     if truck is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Truck not found")
+    ensure_truck_assigned_to_employee(db, user, truck.id)
     return truck
 
 

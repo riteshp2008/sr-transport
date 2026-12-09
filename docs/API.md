@@ -37,9 +37,10 @@ Errors use a consistent shape:
 |---|---|---|---|
 | GET | `/auth/me` | authenticated | Current profile and permissions |
 | POST | `/auth/change-password` | authenticated | Change password |
-| POST | `/auth/reset-password-request` | protected/admin | Start reset workflow |
 
-Supabase handles identity operations. FastAPI independently verifies JWT and database-backed roles.
+Supabase handles password sign-in, invitation, and reset emails. FastAPI independently verifies
+JWTs and database-backed roles. Password reset requests are made directly to Supabase Auth from
+the frontend; reset and invitation links return to `/login`.
 
 ## 3. Employees
 
@@ -48,10 +49,9 @@ Supabase handles identity operations. FastAPI independently verifies JWT and dat
 | GET | `/employees` | admin |
 | POST | `/employees` | admin |
 | PATCH | `/employees/{employee_id}` | admin |
-| POST | `/employees/{employee_id}/reset-password` | admin |
 | PATCH | `/employees/{employee_id}/status` | admin |
 
-Employee creation and password reset must not return a plaintext password.
+Employee creation sends a Supabase invitation. No plaintext password is returned.
 
 ## 4. Trucks and Assignments
 
