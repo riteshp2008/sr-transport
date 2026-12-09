@@ -3,7 +3,6 @@ from pathlib import Path
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -17,6 +16,7 @@ class Settings(BaseSettings):
     app_name: str = "FleetFlow API"
     environment: str = "development"
     database_url: str = "postgresql+psycopg://fleetflow:fleetflow@localhost:5432/fleetflow"
+    database_sslrootcert: str = ""
     cors_origins: list[str] = ["http://localhost:3000"]
     supabase_url: str = ""
     supabase_anon_key: str = ""

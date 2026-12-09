@@ -48,7 +48,10 @@ Do not run migrations against production from a developer machine unless it is t
 - Build `backend/Dockerfile` or install `backend/requirements.txt`.
 - Use Uvicorn/Gunicorn with HTTPS at the platform edge.
 - Restrict CORS to the deployed frontend origin.
-- Configure database TLS.
+- Configure database TLS with certificate and hostname verification. For the `pg8000`
+  driver, set `DATABASE_URL` to a `postgresql+pg8000://` URL and `DATABASE_SSLROOTCERT`
+  to the path of Supabase's official CA certificate. If unset, the backend uses the operating
+  system trust store. Do not disable certificate verification.
 - Set `ENVIRONMENT=production`.
 - Run `/api/v1/health` after rollout.
 
