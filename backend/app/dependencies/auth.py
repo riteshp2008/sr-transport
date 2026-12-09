@@ -6,11 +6,10 @@ from jose import JWTError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.auth import verify_supabase_jwt
+from app.core.auth import SupabaseJWKSUnavailable, verify_supabase_jwt
 from app.core.database import get_db
 from app.models.truck_assignment import TruckAssignment
 from app.models.user import AccountStatus, User, UserRole
-
 
 bearer = HTTPBearer(auto_error=True)
 
@@ -20,7 +19,12 @@ async def get_current_user(
     db: Session = Depends(get_db),
 ) -> User:
     try:
-        auth_user_id = verify_supabase_jwt(credentials.credentials)
+        auth_user_id = await verify_supabase_jwt(credentials.credentials)
+    except SupabaseJWKSUnavailable as error:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Authentication signing keys are unavailable",
+        ) from error
     except (JWTError, ValueError):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -29,7 +33,9 @@ async def get_current_user(
 
     user = db.scalar(select(User).where(User.auth_user_id == auth_user_id))
     if user is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User profile not found")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="User profile not found"
+        )
     if user.account_status != AccountStatus.ACTIVE:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is inactive")
     return user
@@ -38,7 +44,9 @@ async def get_current_user(
 def require_role(*roles: UserRole):
     async def dependency(user: User = Depends(get_current_user)) -> User:
         if user.role not in roles:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions"
+            )
         return user
 
     return dependency

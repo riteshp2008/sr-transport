@@ -23,7 +23,8 @@ NEXT_PUBLIC_API_URL
 NEXTAUTH_SECRET
 ```
 
-Only server environments receive `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_JWT_SECRET`. Do not expose these values through `NEXT_PUBLIC_*`.
+Only server environments receive `SUPABASE_SERVICE_ROLE_KEY`; `SUPABASE_JWT_SECRET` is needed
+only when the project uses legacy HS256 signing. Never expose either value through `NEXT_PUBLIC_*`.
 
 ## 3. Database Deployment
 

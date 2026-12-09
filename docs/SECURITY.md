@@ -3,7 +3,8 @@
 ## 1. Authentication and Authorization
 
 - Supabase Auth manages identities and password security.
-- FastAPI verifies every JWT server-side.
+- FastAPI verifies every JWT server-side, using Supabase's published JWKS for ES256 tokens
+  and the server-only JWT secret for legacy HS256 tokens. Issuer and audience are validated.
 - The backend loads role and company from the database rather than trusting frontend claims.
 - Employees have no public registration route.
 - Admins create employee identities and initial credentials.
