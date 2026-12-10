@@ -21,12 +21,16 @@
 
 ## 3. Truck assignment
 
-1. Admin selects an active truck and employee.
-2. Backend validates company membership and overlap policy.
-3. A new assignment record is created.
-4. Existing active assignment records can be ended using a service transaction.
-5. Assignment history remains queryable.
-6. Employees only see trucks in their active assignment set.
+1. Every active employee receives access to all trucks in their company.
+2. Creating a truck assigns it to all current active employees; creating or reactivating an
+   employee assigns all company trucks to them.
+3. Company-row locking and the assignment uniqueness constraint make automatic provisioning
+   safe to repeat and coordinate concurrent changes.
+4. An admin may still create or reactivate an individual assignment without revoking other
+   employees' shared-fleet access.
+5. Assignment history remains queryable and is checked by backend authorization.
+6. Employee truck and daily-log access remains restricted to their company and active
+   assignments.
 
 ## 4. Trip lifecycle
 
@@ -54,13 +58,15 @@ Every update creates a `trip_updates` row and validates the odometer against the
 
 ## 5. Daily submission
 
-1. Employee opens My Trucks.
+1. Employee opens Company trucks.
 2. The app determines each truck's reporting requirement for the business date.
 3. Opening and closing readings are validated against the truck.
 4. Backend calculates distance.
 5. Duplicate log submissions are rejected or resolved through idempotency.
 6. Successful submissions create notifications for admins.
 7. Missing logs are reported by the dashboard and reporting service.
+8. Admins and active employees can review the same company-scoped logs from the last seven
+   calendar days.
 
 If offline, the payload is saved to IndexedDB with `LOCAL_PENDING` state. Synchronization only occurs when the app or service worker attempts to submit it through the API.
 

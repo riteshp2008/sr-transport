@@ -7,7 +7,7 @@ import { LogoutButton } from "@/components/logout-button";
 
 const navigation = [
   { label: "Today", href: "/employee", icon: LayoutDashboard },
-  { label: "My Trucks", href: "/employee/trucks", icon: Truck },
+  { label: "Trucks", href: "/employee/trucks", icon: Truck },
   { label: "Trips", href: "/employee/trips", icon: Route },
   { label: "Daily Log", href: "/employee/daily-log", icon: ClipboardCheck },
 ];

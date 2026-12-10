@@ -19,6 +19,7 @@ from app.schemas.employees import (
     EmployeeStatusPatch,
 )
 from app.services.audit_service import AuditService
+from app.services.shared_fleet_service import SharedFleetAssignmentService
 
 router = APIRouter(prefix="/employees", tags=["employees"])
 
@@ -146,6 +147,11 @@ async def create_employee(
     db.add(employee)
     try:
         db.flush()
+        SharedFleetAssignmentService(db).assign_all_trucks_to_employee(
+            company_id=user.company_id,
+            employee_id=employee.id,
+            assigned_by=user.id,
+        )
     except IntegrityError:
         db.rollback()
         try:
@@ -155,7 +161,10 @@ async def create_employee(
                 status_code=status.HTTP_502_BAD_GATEWAY,
                 detail="Employee profile could not be saved and the Auth account could not be removed",
             ) from error
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Employee already exists")
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Employee profile or fleet access conflicts with existing data",
+        )
     AuditService(db).record(
         company_id=user.company_id,
         actor_id=user.id,
@@ -331,15 +340,28 @@ async def patch_employee_status(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Employee not found")
     previous_status = employee.account_status
     employee.account_status = payload.account_status
-    AuditService(db).record(
-        company_id=user.company_id,
-        actor_id=user.id,
-        entity_type="employee",
-        entity_id=employee.id,
-        action="STATUS_CHANGE",
-        previous_values={"account_status": previous_status.value},
-        new_values={"account_status": payload.account_status.value},
-    )
-    db.commit()
+    try:
+        if payload.account_status == AccountStatus.ACTIVE:
+            SharedFleetAssignmentService(db).assign_all_trucks_to_employee(
+                company_id=user.company_id,
+                employee_id=employee.id,
+                assigned_by=user.id,
+            )
+        AuditService(db).record(
+            company_id=user.company_id,
+            actor_id=user.id,
+            entity_type="employee",
+            entity_id=employee.id,
+            action="STATUS_CHANGE",
+            previous_values={"account_status": previous_status.value},
+            new_values={"account_status": payload.account_status.value},
+        )
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Employee fleet access could not be updated",
+        )
     db.refresh(employee)
     return employee

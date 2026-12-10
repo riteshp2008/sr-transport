@@ -111,7 +111,7 @@ export function DailyLogForm() {
         </label>
         {!trucks.isLoading && !trucks.error && availableTrucks.length === 0 && (
           <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
-            No active trucks are available. Ask an administrator to add or assign a truck.
+            No active trucks are available. Ask an administrator to add a truck.
           </p>
         )}
         <label className="block text-sm font-medium text-slate-700">

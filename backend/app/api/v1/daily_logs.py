@@ -74,7 +74,15 @@ async def list_daily_logs(
         .order_by(DailyLog.log_date.desc(), DailyLog.submission_timestamp.desc())
     )
     if user.role == UserRole.EMPLOYEE:
-        query = query.where(DailyLog.employee_id == user.id)
+        query = query.where(
+            DailyLog.truck_id.in_(
+                select(TruckAssignment.truck_id).where(
+                    TruckAssignment.company_id == user.company_id,
+                    TruckAssignment.employee_id == user.id,
+                    TruckAssignment.is_active,
+                )
+            )
+        )
 
     return [
         DailyLogHistoryResponse(
@@ -95,7 +103,7 @@ async def create_daily_log(
     truck = db.scalar(
         select(Truck).where(Truck.company_id == user.company_id, Truck.id == payload.truck_id)
     )
-    if truck is None:
+    if truck is None or (user.role == UserRole.EMPLOYEE and not truck.is_active):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Truck not found")
     if user.role == UserRole.EMPLOYEE:
         assignment = db.scalar(

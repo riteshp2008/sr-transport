@@ -39,7 +39,7 @@ export default function EmployeeHome() {
 
       <section className="mt-6">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="font-semibold">My Trucks</h3>
+          <h3 className="font-semibold">Company trucks</h3>
           <Link href="/employee/trucks" className="text-sm font-medium text-blue-700">
             View all
           </Link>
@@ -53,7 +53,7 @@ export default function EmployeeHome() {
         ) : !trucks.data?.length ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center">
             <Truck className="mx-auto h-6 w-6 text-slate-400" />
-            <p className="mt-2 text-sm text-slate-500">No assigned trucks</p>
+            <p className="mt-2 text-sm text-slate-500">No active trucks available</p>
           </div>
         ) : (
           <div className="space-y-2">

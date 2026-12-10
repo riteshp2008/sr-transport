@@ -108,7 +108,7 @@ function LoginForm() {
               : portal === "admin"
                 ? "Sign in to manage fleet operations and your team."
                 : portal === "employee"
-                  ? "Sign in to access your assigned fleet workspace."
+                ? "Sign in to access the shared fleet workspace."
                   : "Sign in to your fleet workspace."}
           </p>
         </div>

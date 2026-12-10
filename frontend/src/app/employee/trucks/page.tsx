@@ -13,7 +13,7 @@ export default function EmployeeTrucksPage() {
 
   return (
     <div>
-      <h2 className="text-xl font-semibold">My Trucks</h2>
+      <h2 className="text-xl font-semibold">Company trucks</h2>
       {isLoading ? (
         <div className="mt-4 h-40 animate-pulse rounded-2xl bg-slate-200" />
       ) : error ? (
@@ -23,7 +23,7 @@ export default function EmployeeTrucksPage() {
       ) : !data?.length ? (
         <div className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
           <Truck className="mx-auto h-7 w-7 text-slate-400" />
-          <p className="mt-3 text-sm text-slate-500">No trucks assigned</p>
+          <p className="mt-3 text-sm text-slate-500">No active trucks available</p>
         </div>
       ) : (
         <div className="mt-4 space-y-3">

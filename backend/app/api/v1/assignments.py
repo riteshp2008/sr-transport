@@ -1,17 +1,16 @@
-from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.dependencies.auth import require_role
-from app.models.truck_assignment import TruckAssignment
 from app.models.truck import Truck
+from app.models.truck_assignment import TruckAssignment
 from app.models.user import AccountStatus, User, UserRole
 from app.schemas.assignments import AssignmentCreate, AssignmentResponse
 from app.services.audit_service import AuditService
-
+from app.services.shared_fleet_service import SharedFleetAssignmentService
 
 router = APIRouter(prefix="/assignments", tags=["assignments"])
 
@@ -36,6 +35,7 @@ async def create_assignment(
     db: Session = Depends(get_db),
     user: User = Depends(require_role(UserRole.ADMIN)),
 ) -> TruckAssignment:
+    SharedFleetAssignmentService(db).lock_company(user.company_id)
     truck = db.scalar(
         select(Truck).where(Truck.company_id == user.company_id, Truck.id == payload.truck_id)
     )
@@ -50,31 +50,55 @@ async def create_assignment(
     if truck is None or employee is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Truck or employee not found")
 
-    db.execute(
-        update(TruckAssignment)
-        .where(
+    assignment = db.scalar(
+        select(TruckAssignment).where(
             TruckAssignment.company_id == user.company_id,
             TruckAssignment.truck_id == payload.truck_id,
+            TruckAssignment.employee_id == payload.employee_id,
             TruckAssignment.is_active,
         )
-        .values(is_active=False)
     )
-    assignment = TruckAssignment(
-        company_id=user.company_id,
-        truck_id=payload.truck_id,
-        employee_id=payload.employee_id,
-        assigned_by=user.id,
-        start_date=payload.start_date,
-        is_active=True,
+    if assignment is not None:
+        db.commit()
+        return assignment
+
+    assignment = db.scalar(
+        select(TruckAssignment).where(
+            TruckAssignment.company_id == user.company_id,
+            TruckAssignment.truck_id == payload.truck_id,
+            TruckAssignment.employee_id == payload.employee_id,
+            TruckAssignment.start_date == payload.start_date,
+        )
     )
-    db.add(assignment)
+    action = "REACTIVATE"
+    if assignment is not None:
+        previous_values = {
+            "is_active": assignment.is_active,
+            "end_date": assignment.end_date.isoformat() if assignment.end_date else None,
+        }
+        assignment.is_active = True
+        assignment.end_date = None
+        assignment.assigned_by = user.id
+    else:
+        assignment = TruckAssignment(
+            company_id=user.company_id,
+            truck_id=payload.truck_id,
+            employee_id=payload.employee_id,
+            assigned_by=user.id,
+            start_date=payload.start_date,
+            is_active=True,
+        )
+        db.add(assignment)
+        action = "CREATE"
+        previous_values = None
     db.flush()
     AuditService(db).record(
         company_id=user.company_id,
         actor_id=user.id,
         entity_type="truck_assignment",
         entity_id=assignment.id,
-        action="CREATE",
+        action=action,
+        previous_values=previous_values,
         new_values={
             "truck_id": str(payload.truck_id),
             "employee_id": str(payload.employee_id),

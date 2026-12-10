@@ -234,7 +234,7 @@ export default function Home() {
               </div>
               <h3 className="mt-6 text-xl font-semibold text-slate-950">Employee login</h3>
               <p className="mt-2 max-w-md text-sm leading-6 text-slate-600">
-                Submit daily truck logs, review recent records, and access your assigned
+                Submit daily truck logs, review recent records, and access the shared
                 fleet workspace.
               </p>
               <span className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-amber-800">

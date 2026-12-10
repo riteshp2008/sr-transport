@@ -7,7 +7,7 @@
 | `companies` | Tenant and business settings |
 | `users` | Employee profiles and Supabase identity mapping |
 | `trucks` | Fleet inventory and current odometer/status |
-| `truck_assignments` | Historical employee-to-truck assignments |
+| `truck_assignments` | Audited shared-fleet employee-to-truck access history |
 | `trips` | Trip lifecycle and odometer totals |
 | `trip_updates` | Append-only trip status and progress history |
 | `daily_logs` | One truck activity record per reporting date |

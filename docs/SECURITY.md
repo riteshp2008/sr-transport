@@ -16,6 +16,9 @@
 - Protected business routes are blocked until a temporary password is changed; `/auth/me` and
   `/auth/change-password` remain available to complete that flow.
 - Route dependencies compose authentication, role, and company authorization.
+- Every company truck is automatically assigned to each active employee. Employee access
+  still requires an active assignment and remains company-scoped; the shared-fleet policy
+  makes daily logs for the company fleet visible to all active employees.
 
 ## 2. Tenant Isolation
 

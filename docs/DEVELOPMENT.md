@@ -82,7 +82,7 @@ Backend tests use Pytest and realistic tenant data. Minimum areas:
 
 - Authentication and role authorization
 - Company isolation
-- Employee truck assignment visibility
+- Shared-fleet assignment visibility and tenant isolation
 - Trip transitions and odometer validation
 - Daily-log uniqueness
 - Idempotency and concurrent synchronization

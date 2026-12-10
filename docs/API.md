@@ -70,7 +70,11 @@ Use the status endpoint to deactivate/reactivate an employee without deleting hi
 | GET | `/assignments` | admin/assigned employee |
 | DELETE | `/assignments/{assignment_id}` | admin |
 
-Employee truck listing is filtered to active assignments.
+Every active employee is automatically assigned every company truck when a truck or
+employee is created, and when either is reactivated. Employee truck listings return all
+active trucks in the company without a separate manual assignment step. Assignments remain
+the backend authorization boundary; the admin assignment endpoint is idempotent and does
+not revoke another employee's access.
 
 ## 5. Trips
 
@@ -94,9 +98,11 @@ Trip update, completion, and other mutation routes accept `Idempotency-Key`.
 | PATCH | `/daily-logs/{log_id}` | authorized/admin |
 
 `GET /daily-logs` returns logs from today and the previous six calendar days in the
-company's configured time zone. Admins see company logs; employees see only their own
-logs. History entries include truck registration and employee name. The service
-calculates total distance and validates closing odometer values.
+company's configured time zone. Admins see company logs; employees see logs for trucks
+assigned to them. Since the shared-fleet policy assigns every company truck to every active
+employee, both roles see the same company daily-log history. History entries include truck
+registration and employee name. The service calculates total distance and validates closing
+odometer values.
 
 ## 7. Dashboard
 

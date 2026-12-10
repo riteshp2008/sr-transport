@@ -12,7 +12,7 @@ from app.models.truck_assignment import TruckAssignment
 from app.models.user import User, UserRole
 from app.schemas.trucks import TruckCreate, TruckPatch, TruckResponse
 from app.services.audit_service import AuditService
-
+from app.services.shared_fleet_service import SharedFleetAssignmentService
 
 router = APIRouter(prefix="/trucks", tags=["trucks"])
 
@@ -47,9 +47,17 @@ async def create_truck(
     db.add(truck)
     try:
         db.flush()
+        SharedFleetAssignmentService(db).assign_truck_to_active_employees(
+            company_id=user.company_id,
+            truck_id=truck.id,
+            assigned_by=user.id,
+        )
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Registration number already exists")
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Truck creation conflicts with existing fleet data",
+        )
     AuditService(db).record(
         company_id=user.company_id,
         actor_id=user.id,
@@ -98,6 +106,12 @@ async def patch_truck(
     truck.updated_by = user.id
     try:
         db.flush()
+        if truck.is_active:
+            SharedFleetAssignmentService(db).assign_truck_to_active_employees(
+                company_id=user.company_id,
+                truck_id=truck.id,
+                assigned_by=user.id,
+            )
     except IntegrityError:
         db.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Truck update conflicts with existing data")

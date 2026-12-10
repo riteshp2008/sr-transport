@@ -86,8 +86,14 @@ async def test_employee_creation_never_puts_password_in_audit_record(
     auth_user_id = uuid4()
     supabase_request = AsyncMock(return_value={"id": str(auth_user_id)})
     audit_record = Mock()
+    assignment_provisioning = Mock()
     monkeypatch.setattr(employees_api, "_supabase_admin_request", supabase_request)
     monkeypatch.setattr(employees_api.AuditService, "record", audit_record)
+    monkeypatch.setattr(
+        employees_api.SharedFleetAssignmentService,
+        "assign_all_trucks_to_employee",
+        assignment_provisioning,
+    )
     db = Mock()
     db.flush.side_effect = lambda: setattr(db.add.call_args.args[0], "id", uuid4())
 
@@ -109,6 +115,11 @@ async def test_employee_creation_never_puts_password_in_audit_record(
     assert request_payload["phone_confirm"] is True
     assert request_payload["password"] == "a-secure-temp-password"
     assert "password" not in audit_record.call_args.kwargs["new_values"]
+    assignment_provisioning.assert_called_once_with(
+        company_id=company_id,
+        employee_id=employee.id,
+        assigned_by=admin.id,
+    )
 
 
 @pytest.mark.asyncio
