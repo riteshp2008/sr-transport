@@ -11,6 +11,7 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.dependencies.auth import require_role
 from app.models.user import AccountStatus, User, UserRole
+from app.schemas.deletion import RecordDeletionResponse
 from app.schemas.employees import (
     EmployeeCreate,
     EmployeePasswordReset,
@@ -19,6 +20,7 @@ from app.schemas.employees import (
     EmployeeStatusPatch,
 )
 from app.services.audit_service import AuditService
+from app.services.record_deletion_service import RecordDeletionService
 from app.services.shared_fleet_service import SharedFleetAssignmentService
 
 router = APIRouter(prefix="/employees", tags=["employees"])
@@ -365,3 +367,100 @@ async def patch_employee_status(
         )
     db.refresh(employee)
     return employee
+
+
+@router.delete("/{employee_id}", response_model=RecordDeletionResponse)
+async def delete_employee(
+    employee_id: UUID,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_role(UserRole.ADMIN)),
+) -> RecordDeletionResponse:
+    employee = db.scalar(
+        select(User)
+        .where(
+            User.company_id == user.company_id,
+            User.id == employee_id,
+            User.role == UserRole.EMPLOYEE,
+        )
+        .with_for_update()
+    )
+    if employee is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Employee not found")
+
+    previous_values = {
+        "full_name": employee.full_name,
+        "username": employee.username,
+        "account_status": employee.account_status.value,
+    }
+    if RecordDeletionService(db).employee_has_history(user.company_id, employee.id):
+        was_active = employee.account_status == AccountStatus.ACTIVE
+        employee.account_status = AccountStatus.INACTIVE
+        AuditService(db).record(
+            company_id=user.company_id,
+            actor_id=user.id,
+            entity_type="employee",
+            entity_id=employee.id,
+            action="ARCHIVE" if was_active else "DELETE_BLOCKED",
+            previous_values=previous_values,
+            new_values={"account_status": AccountStatus.INACTIVE.value},
+            reason="Linked operational or audit history requires retaining this employee.",
+        )
+        db.commit()
+        return RecordDeletionResponse(
+            outcome="archived",
+            message="Employee deactivated because they have linked history. Existing records were retained.",
+        )
+
+    await _supabase_admin_request("DELETE", employee.auth_user_id, {})
+    db.delete(employee)
+    AuditService(db).record(
+        company_id=user.company_id,
+        actor_id=user.id,
+        entity_type="employee",
+        entity_id=employee.id,
+        action="DELETE",
+        previous_values=previous_values,
+        new_values={"deleted": True},
+        reason="Permanently deleted because no linked history exists.",
+    )
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        employee = db.scalar(
+            select(User)
+            .where(
+                User.company_id == user.company_id,
+                User.id == employee_id,
+                User.role == UserRole.EMPLOYEE,
+            )
+            .with_for_update()
+        )
+        if employee is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Employee not found")
+        previous_values = {
+            "full_name": employee.full_name,
+            "username": employee.username,
+            "account_status": employee.account_status.value,
+        }
+        employee.account_status = AccountStatus.INACTIVE
+        AuditService(db).record(
+            company_id=user.company_id,
+            actor_id=user.id,
+            entity_type="employee",
+            entity_id=employee.id,
+            action="ARCHIVE",
+            previous_values=previous_values,
+            new_values={"account_status": AccountStatus.INACTIVE.value},
+            reason="A linked record prevented permanent deletion; the employee was retained.",
+        )
+        db.commit()
+        return RecordDeletionResponse(
+            outcome="archived",
+            message="Employee deactivated because a linked record requires retaining them.",
+        )
+
+    return RecordDeletionResponse(
+        outcome="deleted",
+        message="Employee and their Auth account were permanently deleted because no linked history exists.",
+    )

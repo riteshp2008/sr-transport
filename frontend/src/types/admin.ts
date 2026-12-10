@@ -56,6 +56,11 @@ export interface EmployeeUpdateInput {
   phone: string | null;
 }
 
+export interface RecordDeletionResult {
+  outcome: "deleted" | "archived";
+  message: string;
+}
+
 export interface DashboardSummary {
   total_trucks: number;
   active_trucks: number;

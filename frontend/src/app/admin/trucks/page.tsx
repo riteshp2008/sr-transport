@@ -1,10 +1,15 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Truck as TruckIcon } from "lucide-react";
+import { Trash2, Truck as TruckIcon } from "lucide-react";
 import { useState } from "react";
 import { apiFetch } from "@/lib/api";
-import type { Truck as TruckRecord, TruckCreateInput, TruckStatus } from "@/types/admin";
+import type {
+  RecordDeletionResult,
+  Truck as TruckRecord,
+  TruckCreateInput,
+  TruckStatus,
+} from "@/types/admin";
 
 type TruckFormState = Omit<TruckCreateInput, "capacity" | "model" | "notes"> & {
   capacity: string;
@@ -29,6 +34,8 @@ const inputClassName =
 export default function TrucksPage() {
   const queryClient = useQueryClient();
   const [form, setForm] = useState<TruckFormState>(createEmptyForm);
+  const [confirmingDeletion, setConfirmingDeletion] = useState<string | null>(null);
+  const [deletionNotice, setDeletionNotice] = useState<RecordDeletionResult | null>(null);
   const { data, isLoading, error } = useQuery({
     queryKey: ["trucks"],
     queryFn: () => apiFetch<TruckRecord[]>("/trucks"),
@@ -53,6 +60,16 @@ export default function TrucksPage() {
         body: JSON.stringify({ is_active: false }),
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["trucks"] }),
+  });
+
+  const remove = useMutation({
+    mutationFn: (truckId: string) =>
+      apiFetch<RecordDeletionResult>(`/trucks/${truckId}`, { method: "DELETE" }),
+    onSuccess: (result) => {
+      setConfirmingDeletion(null);
+      setDeletionNotice(result);
+      queryClient.invalidateQueries({ queryKey: ["trucks"] });
+    },
   });
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -191,6 +208,22 @@ export default function TrucksPage() {
         </button>
       </form>
 
+      {deletionNotice && (
+        <p role="status" className="mb-4 rounded-lg bg-blue-50 p-3 text-sm text-blue-800">
+          {deletionNotice.message}
+        </p>
+      )}
+      {remove.error && (
+        <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          {remove.error.message}
+        </p>
+      )}
+      {archive.error && (
+        <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          {archive.error.message}
+        </p>
+      )}
+
       {isLoading ? (
         <div className="h-64 animate-pulse rounded-2xl bg-slate-200" />
       ) : error ? (
@@ -223,18 +256,64 @@ export default function TrucksPage() {
                 <tr key={truck.id} className="border-t border-slate-100">
                   <td className="px-5 py-4 font-medium">{truck.truck_name}</td>
                   <td className="px-5 py-4">{truck.registration_number}</td>
-                  <td className="px-5 py-4">{truck.status}</td>
+                  <td className="px-5 py-4">
+                    <span>{truck.status}</span>
+                    {!truck.is_active && (
+                      <span className="ml-2 rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-600">
+                        Archived
+                      </span>
+                    )}
+                  </td>
                   <td className="px-5 py-4">{truck.current_odometer} km</td>
                   <td className="px-5 py-4 text-right">
-                    {truck.is_active && (
-                      <button
-                        type="button"
-                        onClick={() => archive.mutate(truck.id)}
-                        disabled={archive.isPending}
-                        className="text-sm font-medium text-red-600 hover:text-red-700"
-                      >
-                        Archive
-                      </button>
+                    {confirmingDeletion === truck.id ? (
+                      <div className="flex flex-col items-end gap-2">
+                        <span className="max-w-56 text-left text-xs text-slate-600">
+                          Linked history will be kept and the truck archived.
+                        </span>
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => remove.mutate(truck.id)}
+                            disabled={remove.isPending}
+                            className="text-sm font-semibold text-red-700 hover:text-red-800 disabled:opacity-60"
+                          >
+                            {remove.isPending ? "Processing..." : "Confirm delete"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmingDeletion(null)}
+                            className="text-sm text-slate-600 hover:text-slate-900"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-end gap-3">
+                        {truck.is_active && (
+                          <button
+                            type="button"
+                            onClick={() => archive.mutate(truck.id)}
+                            disabled={archive.isPending}
+                            className="text-sm font-medium text-slate-600 hover:text-slate-900 disabled:opacity-60"
+                          >
+                            Archive
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeletionNotice(null);
+                            setConfirmingDeletion(truck.id);
+                          }}
+                          className="inline-flex items-center gap-1 text-sm font-medium text-red-600 hover:text-red-700"
+                          aria-label={`Delete ${truck.truck_name}`}
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          Delete
+                        </button>
+                      </div>
                     )}
                   </td>
                 </tr>

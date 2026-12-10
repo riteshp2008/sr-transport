@@ -70,7 +70,17 @@ Every update creates a `trip_updates` row and validates the odometer against the
 
 If offline, the payload is saved to IndexedDB with `LOCAL_PENDING` state. Synchronization only occurs when the app or service worker attempts to submit it through the API.
 
-## 6. Offline synchronization
+## 6. Retaining or deleting fleet records
+
+1. An admin confirms deletion of a truck or employee in the management screen.
+2. The API checks for tenant-scoped operational and audit references while the record is locked.
+3. If linked history exists, the truck is archived or the employee account is deactivated; all
+   existing records remain available and the response reports `outcome: "archived"`.
+4. If there is no linked history, the record is permanently deleted and the response reports
+   `outcome: "deleted"`. Employee deletion also removes the associated Supabase Auth identity.
+5. The operation and its outcome are written to the audit log.
+
+## 7. Offline synchronization
 
 ```mermaid
 sequenceDiagram

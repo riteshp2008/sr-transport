@@ -417,51 +417,84 @@ export default function AdminDashboard() {
               </div>
             ))}
           </div>
-          <div className="mt-5 border-t border-slate-100 pt-4">
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-sm font-semibold text-slate-700">Recent daily activity</p>
-              <Link href="/admin/daily-log" className="text-xs font-bold text-blue-800 hover:underline">
-                All logs
-              </Link>
-            </div>
-            {logs.isLoading ? (
-              <div className="mt-3 h-12 animate-pulse rounded-xl bg-slate-100" />
-            ) : logs.error ? (
-              <p className="mt-3 rounded-xl bg-rose-50 p-3 text-xs text-rose-800">
-                Recent logs unavailable: {logs.error.message}
-              </p>
-            ) : logs.data?.length ? (
-              <div className="mt-2 divide-y divide-slate-100">
-                {logs.data.slice(0, 3).map((log) => (
-                  <div key={log.id} className="flex items-center justify-between gap-3 py-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-900">
-                        {log.truck_registration_number}
-                        <span className="mx-1.5 text-slate-300">/</span>
-                        {log.employee_name}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        {new Date(`${log.log_date}T00:00:00`).toLocaleDateString("en-IN", {
-                          day: "numeric",
-                          month: "short",
-                        })}
-                        <span className="mx-1.5">·</span>
-                        {log.activity_type.replaceAll("_", " ").toLowerCase()}
-                      </p>
-                    </div>
-                    <span className="shrink-0 text-sm font-bold text-slate-700">
-                      {log.total_distance} km
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="mt-3 rounded-xl bg-slate-50 p-3 text-xs text-slate-500">
-                No daily logs have been submitted in the last seven days.
-              </p>
-            )}
-          </div>
         </article>
+      </section>
+
+      <section
+        aria-labelledby="seven-day-log-heading"
+        className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6"
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-700">
+              Fleet worksheet
+            </p>
+            <h3 id="seven-day-log-heading" className="mt-2 text-lg font-bold text-slate-950">
+              Daily logs · last 7 days
+            </h3>
+            <p className="mt-1 text-sm text-slate-500">
+              Logs from today and the previous six days.
+            </p>
+          </div>
+          <Link
+            href="/admin/daily-log"
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-blue-800 hover:text-blue-950"
+          >
+            Open log entry <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+        {logs.isLoading ? (
+          <div role="status" className="mt-4 h-20 animate-pulse rounded-2xl bg-slate-100" />
+        ) : logs.error ? (
+          <div role="alert" className="mt-4 rounded-2xl bg-rose-50 p-4 text-sm text-rose-800">
+            <p>Daily logs unavailable: {logs.error.message}</p>
+            <button
+              type="button"
+              onClick={() => void logs.refetch()}
+              className="mt-2 font-semibold underline"
+            >
+              Try again
+            </button>
+          </div>
+        ) : logs.data?.length ? (
+          <ul className="mt-4 divide-y divide-slate-100 rounded-2xl border border-slate-100">
+            {logs.data.map((log) => (
+              <li key={log.id} className="p-4 sm:px-5">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-900">
+                      {log.truck_registration_number}
+                      <span className="mx-2 text-slate-300">/</span>
+                      {log.employee_name}
+                    </p>
+                    <p className="mt-1 text-sm text-slate-500">
+                      {new Date(`${log.log_date}T00:00:00`).toLocaleDateString("en-IN", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                      <span className="mx-2">·</span>
+                      {log.activity_type.replaceAll("_", " ").toLowerCase()}
+                    </p>
+                    <p className="mt-2 text-sm text-slate-600">
+                      Odometer: {log.opening_odometer} km → {log.closing_odometer} km
+                    </p>
+                    {log.remarks && (
+                      <p className="mt-1 text-sm text-slate-500">{log.remarks}</p>
+                    )}
+                  </div>
+                  <p className="shrink-0 text-sm font-bold text-slate-700">
+                    {log.total_distance} km
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-5 text-sm text-slate-600">
+            No daily logs have been submitted in the last seven days.
+          </p>
+        )}
       </section>
 
       <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">

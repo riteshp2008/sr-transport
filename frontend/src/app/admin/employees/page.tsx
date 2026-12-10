@@ -1,22 +1,30 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { KeyRound, UserCheck, UserPlus, UserRound, UserX } from "lucide-react";
+import { KeyRound, Trash2, UserCheck, UserPlus, UserRound, UserX } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { apiFetch } from "@/lib/api";
 import type {
   Employee,
   EmployeeCreateInput,
   EmployeeUpdateInput,
+  RecordDeletionResult,
 } from "@/types/admin";
 
 const fieldClassName =
   "mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm";
 
-function EmployeeCard({ employee }: { employee: Employee }) {
+function EmployeeCard({
+  employee,
+  onDeletionResult,
+}: {
+  employee: Employee;
+  onDeletionResult: (result: RecordDeletionResult) => void;
+}) {
   const queryClient = useQueryClient();
   const [newPassword, setNewPassword] = useState("");
   const [confirmingDeactivation, setConfirmingDeactivation] = useState(false);
+  const [confirmingDeletion, setConfirmingDeletion] = useState(false);
 
   const update = useMutation({
     mutationFn: (payload: EmployeeUpdateInput) =>
@@ -47,6 +55,16 @@ function EmployeeCard({ employee }: { employee: Employee }) {
       }),
     onSuccess: () => {
       setConfirmingDeactivation(false);
+      queryClient.invalidateQueries({ queryKey: ["employees"] });
+    },
+  });
+
+  const remove = useMutation({
+    mutationFn: () =>
+      apiFetch<RecordDeletionResult>(`/employees/${employee.id}`, { method: "DELETE" }),
+    onSuccess: (result) => {
+      setConfirmingDeletion(false);
+      onDeletionResult(result);
       queryClient.invalidateQueries({ queryKey: ["employees"] });
     },
   });
@@ -87,6 +105,11 @@ function EmployeeCard({ employee }: { employee: Employee }) {
       </div>
       {employee.must_change_password && (
         <p className="mt-3 text-xs text-amber-700">Password change required at next login</p>
+      )}
+      {remove.error && (
+        <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          {remove.error.message}
+        </p>
       )}
 
       <details className="mt-4 border-t border-slate-100 pt-3">
@@ -253,6 +276,41 @@ function EmployeeCard({ employee }: { employee: Employee }) {
             </button>
           )}
         </div>
+        <div className="mt-3">
+          {confirmingDeletion && (
+            <p className="mb-2 text-xs text-slate-600">
+              If linked history exists, the account will be deactivated and its records retained.
+            </p>
+          )}
+          {confirmingDeletion ? (
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => remove.mutate()}
+                disabled={remove.isPending}
+                className="text-sm font-semibold text-red-700 hover:text-red-800 disabled:opacity-60"
+              >
+                {remove.isPending ? "Processing..." : "Confirm delete"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmingDeletion(false)}
+                className="text-sm text-slate-600 hover:text-slate-900"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmingDeletion(true)}
+              className="inline-flex items-center gap-2 text-sm font-medium text-red-600 hover:text-red-700"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              Delete employee
+            </button>
+          )}
+        </div>
       </div>
     </article>
   );
@@ -264,6 +322,7 @@ export default function EmployeesPage() {
   const [loginType, setLoginType] = useState<"email" | "phone">("email");
   const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
+  const [deletionNotice, setDeletionNotice] = useState<RecordDeletionResult | null>(null);
 
   const employees = useQuery({
     queryKey: ["employees"],
@@ -396,9 +455,14 @@ export default function EmployeesPage() {
       <div className="mb-3">
         <h3 className="text-lg font-semibold">Employee accounts</h3>
         <p className="text-sm text-slate-500">
-          Deactivation removes sign-in access while retaining historical records.
+          Delete employee access or deactivate an account; historical records are retained.
         </p>
       </div>
+      {deletionNotice && (
+        <p role="status" className="mb-4 rounded-lg bg-blue-50 p-3 text-sm text-blue-800">
+          {deletionNotice.message}
+        </p>
+      )}
       {employees.isLoading ? (
         <div className="h-48 animate-pulse rounded-2xl bg-slate-200" />
       ) : employees.error ? (
@@ -417,7 +481,11 @@ export default function EmployeesPage() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {employees.data.map((employee) => (
-            <EmployeeCard key={employee.id} employee={employee} />
+            <EmployeeCard
+              key={employee.id}
+              employee={employee}
+              onDeletionResult={setDeletionNotice}
+            />
           ))}
         </div>
       )}

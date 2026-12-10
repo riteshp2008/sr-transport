@@ -19,6 +19,9 @@
 - Every company truck is automatically assigned to each active employee. Employee access
   still requires an active assignment and remains company-scoped; the shared-fleet policy
   makes daily logs for the company fleet visible to all active employees.
+- Truck and employee deletion is tenant-scoped and admin-only. Records with operational or
+  audit references are archived/deactivated; permanent deletion is allowed only when no
+  relevant history exists. Employee Auth deletion is coordinated with the database operation.
 
 ## 2. Tenant Isolation
 
@@ -64,7 +67,7 @@ The browser must not receive Supabase service-role credentials. Direct Supabase 
 
 Audit-sensitive operations include:
 
-- Truck and employee create/edit/archive
+- Truck and employee create/edit/archive/delete
 - Assignment changes
 - Status changes
 - Odometer edits
