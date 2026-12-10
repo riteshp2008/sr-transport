@@ -32,3 +32,8 @@ class DailyLogResponse(BaseModel):
     breakdown_reason: str | None
 
     model_config = {"from_attributes": True}
+
+
+class DailyLogHistoryResponse(DailyLogResponse):
+    truck_registration_number: str
+    employee_name: str

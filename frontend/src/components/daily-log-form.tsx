@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api";
 import { enqueueMutation } from "@/lib/offlineQueue";
+import type { DailyLogHistoryItem } from "@/types/daily-log";
 import type { AssignedTruck } from "@/types/employee";
 
 const activityTypes = [
@@ -30,6 +31,10 @@ export function DailyLogForm() {
   const trucks = useQuery({
     queryKey: ["daily-log-trucks"],
     queryFn: () => apiFetch<AssignedTruck[]>("/trucks"),
+  });
+  const history = useQuery({
+    queryKey: ["daily-logs"],
+    queryFn: () => apiFetch<DailyLogHistoryItem[]>("/daily-logs"),
   });
   const availableTrucks = trucks.data?.filter((truck) => truck.is_active) ?? [];
 
@@ -72,13 +77,14 @@ export function DailyLogForm() {
       queryClient.invalidateQueries({ queryKey: ["daily-log-trucks"] });
       queryClient.invalidateQueries({ queryKey: ["employee-trucks"] });
       queryClient.invalidateQueries({ queryKey: ["trucks"] });
+      queryClient.invalidateQueries({ queryKey: ["daily-logs"] });
       setClosing("");
       setRemarks("");
     },
   });
 
   return (
-    <div>
+    <div className="space-y-6">
       <h2 className="text-xl font-semibold">Daily Truck Log</h2>
       <form
         className="mt-4 space-y-3 rounded-2xl border border-slate-200 bg-white p-4"
@@ -191,6 +197,89 @@ export function DailyLogForm() {
           {submit.isPending ? "Submitting..." : "Submit Daily Log"}
         </button>
       </form>
+      <section aria-labelledby="daily-log-history-heading">
+        <div className="mb-3">
+          <h3 id="daily-log-history-heading" className="text-lg font-semibold">
+            Last 7 days
+          </h3>
+          <p className="text-sm text-slate-600">
+            Logs from today and the previous six days.
+          </p>
+        </div>
+        {history.isLoading && (
+          <p role="status" className="rounded-xl bg-white p-4 text-sm text-slate-600">
+            Loading daily logs...
+          </p>
+        )}
+        {history.error && (
+          <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">
+            <p>{history.error.message}</p>
+            <button
+              type="button"
+              onClick={() => void history.refetch()}
+              className="mt-2 font-semibold underline"
+            >
+              Try again
+            </button>
+          </div>
+        )}
+        {history.isSuccess && history.data.length === 0 && (
+          <p className="rounded-xl border border-dashed border-slate-300 bg-white p-5 text-sm text-slate-600">
+            No daily logs have been recorded in the last seven days.
+          </p>
+        )}
+        {history.isSuccess && history.data.length > 0 && (
+          <ul className="space-y-3">
+            {history.data.map((log) => (
+              <li
+                key={log.id}
+                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h4 className="font-semibold text-slate-900">
+                      {log.truck_registration_number}
+                    </h4>
+                    <p className="text-sm text-slate-600">{log.employee_name}</p>
+                  </div>
+                  <time
+                    dateTime={log.log_date}
+                    className="text-sm font-medium text-slate-600"
+                  >
+                    {new Date(`${log.log_date}T00:00:00`).toLocaleDateString("en-IN", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })}
+                  </time>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
+                  <p>
+                    <span className="text-slate-500">Distance</span>
+                    <br />
+                    <span className="font-medium">{log.total_distance} km</span>
+                  </p>
+                  <p>
+                    <span className="text-slate-500">Activity</span>
+                    <br />
+                    <span className="font-medium">
+                      {log.activity_type.replaceAll("_", " ").toLowerCase()}
+                    </span>
+                  </p>
+                  <p className="col-span-2 text-slate-700">
+                    Odometer: {log.opening_odometer} km → {log.closing_odometer} km
+                  </p>
+                </div>
+                {log.remarks && (
+                  <p className="mt-3 border-t border-slate-100 pt-3 text-sm text-slate-600">
+                    {log.remarks}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

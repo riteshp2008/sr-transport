@@ -1,3 +1,6 @@
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -5,28 +8,82 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.dependencies.auth import require_role
+from app.models.company import Company
 from app.models.daily_log import DailyLog
 from app.models.idempotency import IdempotencyKey
 from app.models.truck import Truck
 from app.models.truck_assignment import TruckAssignment
 from app.models.user import User, UserRole
-from app.schemas.daily_logs import DailyLogCreate, DailyLogResponse
+from app.schemas.daily_logs import (
+    DailyLogCreate,
+    DailyLogHistoryResponse,
+    DailyLogResponse,
+)
 from app.services.audit_service import AuditService
 from app.services.trip_service import calculate_distance
-
 
 router = APIRouter(prefix="/daily-logs", tags=["daily-logs"])
 
 
-@router.get("", response_model=list[DailyLogResponse])
+def _local_today(timezone_name: str) -> date:
+    try:
+        return datetime.now(ZoneInfo(timezone_name)).date()
+    except ZoneInfoNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Company time zone is not configured correctly",
+        ) from exc
+
+
+def _recent_log_date_range(today: date) -> tuple[date, date]:
+    return today - timedelta(days=6), today
+
+
+@router.get("", response_model=list[DailyLogHistoryResponse])
 async def list_daily_logs(
     db: Session = Depends(get_db),
     user: User = Depends(require_role(UserRole.ADMIN, UserRole.EMPLOYEE)),
-) -> list[DailyLog]:
-    query = select(DailyLog).where(DailyLog.company_id == user.company_id)
+) -> list[DailyLogHistoryResponse]:
+    company = db.get(Company, user.company_id)
+    if company is None:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Company configuration was not found",
+        )
+
+    start_date, end_date = _recent_log_date_range(_local_today(company.timezone))
+    query = (
+        select(
+            DailyLog,
+            Truck.registration_number.label("truck_registration_number"),
+            User.full_name.label("employee_name"),
+        )
+        .join(
+            Truck,
+            (Truck.id == DailyLog.truck_id) & (Truck.company_id == user.company_id),
+        )
+        .join(
+            User,
+            (User.id == DailyLog.employee_id) & (User.company_id == user.company_id),
+        )
+        .where(
+            DailyLog.company_id == user.company_id,
+            DailyLog.log_date >= start_date,
+            DailyLog.log_date <= end_date,
+        )
+        .order_by(DailyLog.log_date.desc(), DailyLog.submission_timestamp.desc())
+    )
     if user.role == UserRole.EMPLOYEE:
         query = query.where(DailyLog.employee_id == user.id)
-    return list(db.scalars(query.order_by(DailyLog.log_date.desc())))
+
+    return [
+        DailyLogHistoryResponse(
+            **DailyLogResponse.model_validate(log).model_dump(),
+            truck_registration_number=truck_registration_number,
+            employee_name=employee_name,
+        )
+        for log, truck_registration_number, employee_name in db.execute(query)
+    ]
 
 
 @router.post("", response_model=DailyLogResponse, status_code=status.HTTP_201_CREATED)
@@ -50,7 +107,9 @@ async def create_daily_log(
             )
         )
         if assignment is None:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Truck is not assigned")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN, detail="Truck is not assigned"
+            )
 
     duplicate = db.scalar(
         select(IdempotencyKey).where(

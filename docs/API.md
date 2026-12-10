@@ -93,7 +93,10 @@ Trip update, completion, and other mutation routes accept `Idempotency-Key`.
 | POST | `/daily-logs` | assigned employee/admin |
 | PATCH | `/daily-logs/{log_id}` | authorized/admin |
 
-The service calculates total distance and validates closing odometer values.
+`GET /daily-logs` returns logs from today and the previous six calendar days in the
+company's configured time zone. Admins see company logs; employees see only their own
+logs. History entries include truck registration and employee name. The service
+calculates total distance and validates closing odometer values.
 
 ## 7. Dashboard
 
