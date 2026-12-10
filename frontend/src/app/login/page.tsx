@@ -12,7 +12,7 @@ import {
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [resetMode, setResetMode] = useState(false);
   const [message, setMessage] = useState("");
@@ -41,11 +41,14 @@ export default function LoginPage() {
     setMessage("");
     try {
       if (resetMode) {
-        await requestPasswordReset(email, `${window.location.origin}/login`);
+        if (!identifier.includes("@")) {
+          throw new Error("Ask an administrator to reset a phone-based account password.");
+        }
+        await requestPasswordReset(identifier.trim(), `${window.location.origin}/login`);
         setMessage("If the account exists, a password reset email has been sent.");
         return;
       }
-      const session = await signInWithPassword(email, password);
+      const session = await signInWithPassword(identifier.trim(), password);
       storeSession(session.accessToken, session.refreshToken);
       const user = await getCurrentUser(session.accessToken);
       if (user.must_change_password) {
@@ -73,13 +76,14 @@ export default function LoginPage() {
         </div>
         <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
           <label className="block text-sm font-medium text-slate-700">
-            Email
+            Email or phone number
             <input
-              type="email"
-              autoComplete="email"
+              type="text"
+              autoComplete="username"
+              placeholder="name@example.com or +91..."
               required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              value={identifier}
+              onChange={(event) => setIdentifier(event.target.value)}
               className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5"
             />
           </label>

@@ -48,15 +48,18 @@ export function clearSession() {
   window.sessionStorage.removeItem("fleetflow_refresh_token");
 }
 
-export async function signInWithPassword(email: string, password: string) {
+export async function signInWithPassword(identifier: string, password: string) {
   const { url, anonKey } = getSupabaseConfig();
+  const credentials = identifier.includes("@")
+    ? { email: identifier }
+    : { phone: identifier };
   const response = await fetch(`${url}/auth/v1/token?grant_type=password`, {
     method: "POST",
     headers: {
       apikey: anonKey,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ ...credentials, password }),
   });
   const body = await response.json().catch(() => null);
   const accessToken: unknown = body?.access_token;

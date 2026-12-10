@@ -70,14 +70,15 @@ The local Windows environment may block Next's native SWC binary through Applica
 
 1. Open `/admin` and `/employee` routes.
 2. Authenticate as one admin and one employee.
-3. Verify tenant isolation using an employee account.
-4. As an admin, create a truck and submit a daily log.
-5. Assign the truck to an employee.
-6. Create a trip.
-7. Submit a daily log as the assigned employee.
-8. Export an Excel report.
-9. Verify audit entries.
-10. Confirm failed synchronization remains retryable.
+3. As an admin, create an employee with email or phone and verify the first-login password change.
+4. Verify tenant isolation using an employee account.
+5. As an admin, create a truck and submit a daily log.
+6. Assign the truck to an employee.
+7. Create a trip.
+8. Submit a daily log as the assigned employee.
+9. Export an Excel report.
+10. Verify audit entries.
+11. Confirm failed synchronization remains retryable.
 
 ## 7. Rollback
 

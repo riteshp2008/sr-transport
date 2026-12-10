@@ -38,9 +38,9 @@ Errors use a consistent shape:
 | GET | `/auth/me` | authenticated | Current profile and permissions |
 | POST | `/auth/change-password` | authenticated | Change password |
 
-Supabase handles password sign-in, invitation, and reset emails. FastAPI independently verifies
-JWTs and database-backed roles. Password reset requests are made directly to Supabase Auth from
-the frontend; reset and invitation links return to `/login`.
+Supabase handles email/password and phone/password sign-in. FastAPI independently verifies JWTs
+and database-backed roles. Email password-reset requests are made directly to Supabase Auth from
+the frontend; phone-account password resets are performed by an admin.
 
 ## 3. Employees
 
@@ -50,8 +50,12 @@ the frontend; reset and invitation links return to `/login`.
 | POST | `/employees` | admin |
 | PATCH | `/employees/{employee_id}` | admin |
 | PATCH | `/employees/{employee_id}/status` | admin |
+| PUT | `/employees/{employee_id}/password` | admin |
 
-Employee creation sends a Supabase invitation. No plaintext password is returned.
+Admins create email- or phone-based Supabase Auth accounts with a temporary password.
+Phone numbers are confirmed by the admin. Employees must change the temporary password at
+first login; passwords are not stored in the FleetFlow database or audit log.
+Use the status endpoint to deactivate/reactivate an employee without deleting historical records.
 
 ## 4. Trucks and Assignments
 

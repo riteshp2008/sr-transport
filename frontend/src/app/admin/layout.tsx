@@ -50,7 +50,15 @@ export default function AdminLayout({
                 </p>
                 <h1 className="text-lg font-semibold">Fleet operations</h1>
               </div>
-              <LogoutButton />
+              <div className="flex items-center gap-3">
+                <Link
+                  href="/change-password"
+                  className="text-sm font-medium text-blue-700 hover:underline"
+                >
+                  Change password
+                </Link>
+                <LogoutButton />
+              </div>
             </div>
           </header>
           <div className="mx-auto max-w-7xl p-4 md:p-8">{children}</div>

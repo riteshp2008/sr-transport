@@ -43,6 +43,11 @@ async def get_current_user(
 
 def require_role(*roles: UserRole):
     async def dependency(user: User = Depends(get_current_user)) -> User:
+        if user.must_change_password:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Password change required before accessing this resource",
+            )
         if user.role not in roles:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions"

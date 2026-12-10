@@ -7,8 +7,14 @@
   and the server-only JWT secret for legacy HS256 tokens. Issuer and audience are validated.
 - The backend loads role and company from the database rather than trusting frontend claims.
 - Employees have no public registration route.
-- Admins create employee identities and initial credentials.
+- Admins create employee identities with temporary passwords through the server-side Supabase
+  Admin API. Passwords are never stored in FleetFlow or included in audit records; employees
+  must change them at first login.
+- Admin-issued phone credentials are confirmed by the admin and require Supabase phone/password
+  authentication to be enabled.
 - Active/inactive status is enforced on every protected request.
+- Protected business routes are blocked until a temporary password is changed; `/auth/me` and
+  `/auth/change-password` remain available to complete that flow.
 - Route dependencies compose authentication, role, and company authorization.
 
 ## 2. Tenant Isolation

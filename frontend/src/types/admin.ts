@@ -42,6 +42,20 @@ export interface Employee {
   must_change_password: boolean;
 }
 
+export interface EmployeeCreateInput {
+  full_name: string;
+  email: string | null;
+  phone: string | null;
+  password: string;
+}
+
+export interface EmployeeUpdateInput {
+  full_name: string;
+  username: string;
+  email: string | null;
+  phone: string | null;
+}
+
 export interface DashboardSummary {
   total_trucks: number;
   active_trucks: number;

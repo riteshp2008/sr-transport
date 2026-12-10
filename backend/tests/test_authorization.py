@@ -4,7 +4,7 @@ from uuid import uuid4
 import pytest
 from fastapi import HTTPException
 
-from app.dependencies.auth import ensure_truck_assigned_to_employee
+from app.dependencies.auth import ensure_truck_assigned_to_employee, require_role
 from app.models.trip import TripStatus
 from app.models.user import AccountStatus, User, UserRole
 from app.schemas.auth import AuthMeResponse
@@ -23,6 +23,26 @@ def test_employee_is_not_admin() -> None:
 
     assert employee.role == UserRole.EMPLOYEE
     assert employee.role != UserRole.ADMIN
+
+
+@pytest.mark.asyncio
+async def test_temporary_password_account_cannot_access_role_protected_routes() -> None:
+    employee = User(
+        auth_user_id=uuid4(),
+        full_name="Temporary Password Employee",
+        username="temporary",
+        role=UserRole.EMPLOYEE,
+        account_status=AccountStatus.ACTIVE,
+        must_change_password=True,
+        company_id=uuid4(),
+    )
+    protected_route = require_role(UserRole.EMPLOYEE)
+
+    with pytest.raises(HTTPException) as exc_info:
+        await protected_route(employee)
+
+    assert exc_info.value.status_code == 403
+    assert "Password change required" in str(exc_info.value.detail)
 
 
 def test_company_scope_is_explicit() -> None:
