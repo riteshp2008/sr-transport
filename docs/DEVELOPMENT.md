@@ -31,8 +31,10 @@ Only server processes receive service-role credentials. The frontend loads root 
 for `NEXT_PUBLIC_*` settings. Never use a `NEXT_PUBLIC_` prefix for private credentials.
 
 Configure Supabase Auth's site URL and redirect allowlist for the frontend URL (including
-`/login`). The Supabase email provider must be configured for employee invitations and
-password reset emails.
+`/login`). The root URL (`/`) is the public Shri Rokdeshwar Transport landing page; its
+Admin and Employee portal links open the shared sign-in screen with role-specific context.
+The Supabase email provider must be configured for employee invitations and password reset
+emails.
 
 ## 3. Local Commands
 
