@@ -28,8 +28,9 @@ into tickets or chat.
 2. Use the Supabase connection details with the `postgresql+pg8000://` SQLAlchemy driver and
    Supabase's official `prod-ca-2021.crt`. Set `DATABASE_SSLROOTCERT` to the certificate file
    path. Keep certificate and hostname verification enabled.
-3. When using pg8000, remove the psycopg-specific `pgbouncer` URL query option if it is present.
-   Do not work around TLS errors by disabling verification.
+3. Do not include a `pgbouncer` URL query option with either supported SQLAlchemy driver.
+   The pooler is selected by the connection host and port. Do not work around TLS errors by
+   disabling verification.
 4. Run migrations from an approved deployment job or controlled environment with the production
    database settings injected securely:
 
