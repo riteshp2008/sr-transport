@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { LayoutDashboard, Truck, Users, FileBarChart } from "lucide-react";
+import { ClipboardCheck, LayoutDashboard, Truck, Users, FileBarChart } from "lucide-react";
 import Link from "next/link";
 import { AuthGate } from "@/components/auth-gate";
 import { LogoutButton } from "@/components/logout-button";
@@ -7,6 +7,7 @@ import { LogoutButton } from "@/components/logout-button";
 const navigation = [
   { label: "Overview", href: "/admin", icon: LayoutDashboard },
   { label: "Trucks", href: "/admin/trucks", icon: Truck },
+  { label: "Daily Log", href: "/admin/daily-log", icon: ClipboardCheck },
   { label: "Employees", href: "/admin/employees", icon: Users },
   { label: "Reports", href: "/admin/reports", icon: FileBarChart },
 ];

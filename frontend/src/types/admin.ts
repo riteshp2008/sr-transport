@@ -18,6 +18,17 @@ export interface Truck {
   is_active: boolean;
 }
 
+export interface TruckCreateInput {
+  registration_number: string;
+  truck_name: string;
+  truck_type: string;
+  capacity: string | null;
+  model: string | null;
+  current_odometer: string;
+  status: TruckStatus;
+  notes: string | null;
+}
+
 export interface Employee {
   id: string;
   company_id: string;
