@@ -1,89 +1,106 @@
 # FleetFlow Deployment Runbook
 
-## 1. Required Services
+## 1. Recommended Production Layout
 
-- Supabase project for PostgreSQL and Auth
-- Vercel project for the Next.js frontend
-- Render or another Python host for FastAPI
-- PostgreSQL 16 compatible database
+- Supabase: PostgreSQL and Supabase Auth.
+- Render: FastAPI backend, built from `backend/Dockerfile`.
+- Vercel: Next.js frontend, with the project root set to `frontend/`.
 
-## 2. Environment Variables
+Create separate staging and production projects/secrets. Deploy the backend first so its HTTPS
+origin is available when configuring the frontend. Do not put credentials in Git or paste them
+into tickets or chat.
 
-Configure separate staging and production values:
+## 2. Configure Supabase
 
-```text
-DATABASE_URL
-SUPABASE_URL
-SUPABASE_ANON_KEY
-SUPABASE_SERVICE_ROLE_KEY
-SUPABASE_JWT_SECRET
-NEXT_PUBLIC_SUPABASE_URL
-NEXT_PUBLIC_SUPABASE_ANON_KEY
-NEXT_PUBLIC_API_URL
-NEXTAUTH_SECRET
-```
+1. Create the production project and take note of its project URL, anon key, and database
+   connection details. Keep the service-role key server-only.
+2. Enable the email/phone sign-in methods the organization will use. Configure the email provider
+   for password recovery; employees are provisioned by an admin, not public self-registration.
+3. Set the Supabase Auth site URL to the deployed frontend origin and add that origin plus
+   `/login` to the redirect allowlist. The app returns password-recovery links to `/login`.
+4. Provision the first Supabase Auth user and matching company-scoped `ADMIN` record through a
+   trusted one-time setup procedure. Do not enable public self-registration.
+5. Keep database backups enabled and verify a restore procedure before production use.
 
-Only server environments receive `SUPABASE_SERVICE_ROLE_KEY`; `SUPABASE_JWT_SECRET` is needed
-only when the project uses legacy HS256 signing. Never expose either value through `NEXT_PUBLIC_*`.
+## 3. Configure the Database
 
-## 3. Database Deployment
-
-1. Back up the PostgreSQL database.
-2. Set `DATABASE_URL` for the migration process.
-3. From `backend/`, apply migrations. The shared-fleet migration backfills truck access
-   for existing active employees:
+1. Back up the database before applying schema changes.
+2. Use the Supabase connection details with the `postgresql+pg8000://` SQLAlchemy driver and
+   Supabase's official `prod-ca-2021.crt`. Set `DATABASE_SSLROOTCERT` to the certificate file
+   path. Keep certificate and hostname verification enabled.
+3. When using pg8000, remove the psycopg-specific `pgbouncer` URL query option if it is present.
+   Do not work around TLS errors by disabling verification.
+4. Run migrations from an approved deployment job or controlled environment with the production
+   database settings injected securely:
 
 ```powershell
+cd backend
 .\.venv312\Scripts\python.exe -m alembic upgrade head
-```
-
-Alembic uses the same verified TLS settings as the backend. For Supabase, use a
-`postgresql+pg8000://` migration URL and set `DATABASE_SSLROOTCERT` to the official CA
-certificate; do not disable certificate or hostname verification.
-
-4. Verify migration head:
-
-```powershell
 .\.venv312\Scripts\python.exe -m alembic current
 ```
 
-Do not run migrations against production from a developer machine unless it is the approved deployment process.
+The shared-fleet migration backfills truck access for existing active employees. Do not run
+production migrations from a developer machine unless that is the approved release process.
 
-## 4. Backend Deployment
+## 4. Deploy the Backend on Render
 
-- Build `backend/Dockerfile` or install `backend/requirements.txt`.
-- Use Uvicorn/Gunicorn with HTTPS at the platform edge.
-- Restrict CORS to the deployed frontend origin.
-- Configure database TLS with certificate and hostname verification. For the `pg8000`
-  driver, set `DATABASE_URL` to a `postgresql+pg8000://` URL and `DATABASE_SSLROOTCERT`
-  to the path of Supabase's official CA certificate. If unset, the backend uses the operating
-  system trust store. Do not disable certificate verification.
-- Set `ENVIRONMENT=production`.
-- Run `/api/v1/health` after rollout.
+1. Create a Render Web Service from the repository. Select the Docker runtime, set the root
+   directory to `backend`, and use its `Dockerfile`.
+2. Set the health check path to `/api/v1/health`.
+3. Add these environment variables in Render's environment settings:
 
-## 5. Frontend Deployment
+```text
+ENVIRONMENT=production
+DATABASE_URL=postgresql+pg8000://<database-connection>
+DATABASE_SSLROOTCERT=/etc/secrets/prod-ca-2021.crt
+CORS_ORIGINS=["https://<your-frontend-domain>"]
+SUPABASE_URL=https://<your-project>.supabase.co
+SUPABASE_ANON_KEY=<server-side-anon-key>
+SUPABASE_SERVICE_ROLE_KEY=<server-only-service-role-key>
+SUPABASE_JWT_SECRET=<only-if-using-legacy-HS256-signing>
+```
 
-- Set `NEXT_PUBLIC_API_URL` to the HTTPS backend origin.
-- Set public Supabase variables.
-- Confirm `/manifest.json` and `/sw.js` are deployed.
-- Verify service-worker caching does not cache `/api/*`.
-- Deploy with `npm run build`.
+Upload the official CA certificate as a Render secret file at the path configured by
+`DATABASE_SSLROOTCERT`. Keep `SUPABASE_SERVICE_ROLE_KEY` and any legacy JWT secret exclusively
+on the server. `CORS_ORIGINS` must be a JSON array containing only the deployed frontend origins;
+add a preview origin only if it is intentionally allowed.
+4. Deploy and confirm the Render health check passes and the service is reachable over HTTPS.
 
-The local Windows environment may block Next's native SWC binary through Application Control. Verify the build in an environment that permits the Next SWC package or uses the supported WASM fallback.
+## 5. Deploy the Frontend on Vercel
+
+1. Import the repository into Vercel and set the project root directory to `frontend/`. Use the
+   Next.js framework preset and `npm run build`.
+2. Add these environment variables for the Production environment before building:
+
+```text
+NEXT_PUBLIC_API_URL=https://<your-render-service>
+NEXT_PUBLIC_SUPABASE_URL=https://<your-project>.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<supabase-anon-key>
+```
+
+`NEXT_PUBLIC_API_URL` is the backend origin; the application appends its `/api/v1` paths.
+These public Supabase values are embedded in the frontend build. Never use a `NEXT_PUBLIC_`
+prefix for a service-role key or other private credential. `NEXTAUTH_SECRET` is not used by
+this application.
+3. Deploy, then update Render's `CORS_ORIGINS` with the final Vercel production domain and
+   redeploy the backend if needed. Confirm the domain is also allowed in Supabase Auth.
+4. Confirm `/manifest.json` and `/sw.js` are deployed. The versioned service worker caches only
+   the app shell; it must not cache API, RSC, or `/_next/*` responses. Development unregisters
+   the worker to keep hot reload reliable.
 
 ## 6. Production Smoke Tests
 
-1. Open `/admin` and `/employee` routes.
-2. Authenticate as one admin and one employee.
-3. As an admin, create an employee with email or phone and verify the first-login password change.
-4. Verify tenant isolation using an employee account.
-5. As an admin, create a truck and submit a daily log.
-6. Confirm every active truck appears for an active employee without manual assignment.
-7. Submit a daily log as an employee and confirm both roles see the same recent company logs.
-8. Create a trip.
-9. Export an Excel report.
-10. Verify audit entries.
-11. Confirm failed synchronization remains retryable.
+1. Open `/`, `/login`, `/admin`, and `/employee` over HTTPS. Confirm unauthenticated protected
+   routes return to sign-in.
+2. Sign in separately with an admin and employee account; confirm the backend validates each
+   account and role.
+3. As an admin, create a truck and an employee account. Verify first-login password change.
+4. Confirm active employees can see the shared active fleet without manual truck assignment.
+5. Create daily logs with each role and confirm both see the same company-wide seven-day history.
+6. Confirm the daily log contains the necessary trip details; there is no separate trips workflow.
+7. Verify tenant boundaries, admin management actions, audit entries, and report export.
+8. Test offline queue retry and verify pending mutations are not shown as server-confirmed.
+9. Check browser console, backend logs, CORS, and `/api/v1/health` after rollout.
 
 ## 7. Rollback
 

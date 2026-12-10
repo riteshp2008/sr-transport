@@ -15,26 +15,28 @@ Never install canary or experimental framework versions.
 Copy `.env.example` and supply separate local credentials:
 
 ```text
-DATABASE_URL=
-SUPABASE_URL=
+ENVIRONMENT=development
+DATABASE_URL=postgresql+psycopg://...
+DATABASE_SSLROOTCERT=
+CORS_ORIGINS=["http://localhost:3000"]
+SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
-SUPABASE_JWT_SECRET=
-FRONTEND_URL=http://localhost:3000
-NEXT_PUBLIC_SUPABASE_URL=
+SUPABASE_JWT_SECRET= # only for legacy HS256 signing
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
-NEXT_PUBLIC_API_URL=
-NEXTAUTH_SECRET=
+NEXT_PUBLIC_API_URL=http://localhost:8000
 ```
 
 Only server processes receive service-role credentials. The frontend loads root `.env` values
 for `NEXT_PUBLIC_*` settings. Never use a `NEXT_PUBLIC_` prefix for private credentials.
+`NEXTAUTH_SECRET` is not used by the current application.
 
 Configure Supabase Auth's site URL and redirect allowlist for the frontend URL (including
 `/login`). The root URL (`/`) is the public Shri Rokdeshwar Transport landing page; its
 Admin and Employee portal links open the shared sign-in screen with role-specific context.
-The Supabase email provider must be configured for employee invitations and password reset
-emails.
+Configure the Supabase email provider for password reset emails. Employee accounts are
+provisioned by an admin; do not enable public self-registration.
 
 ## 3. Local Commands
 
@@ -109,8 +111,8 @@ Run the smallest relevant lint, typecheck, and test commands, then expand valida
 - Run migrations before production traffic rollout.
 - Verify HTTPS and CORS.
 - Verify Supabase Auth redirect URLs.
-- Confirm employee invitations and password resets reach the configured frontend URL.
+- Confirm password reset emails reach the configured frontend URL.
 - Run backend health checks.
 - Build and test the PWA service worker.
 - Verify database backups.
-- Run production smoke tests for login, trip creation, daily log, and report download.
+- Run production smoke tests for login, daily-log submission, and report download.

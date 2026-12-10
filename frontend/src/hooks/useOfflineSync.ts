@@ -95,7 +95,26 @@ export function useOfflineSync() {
     if (navigator.onLine) queueMicrotask(() => void sync());
 
     if ("serviceWorker" in navigator) {
-      void navigator.serviceWorker.register("/sw.js");
+      if (process.env.NODE_ENV === "production") {
+        void navigator.serviceWorker.register("/sw.js").catch((error: unknown) => {
+          console.error("Service worker registration failed", error);
+        });
+      } else {
+        void navigator.serviceWorker
+          .getRegistration("/sw.js")
+          .then(async (registration) => {
+            await registration?.unregister();
+            const cacheNames = await caches.keys();
+            await Promise.all(
+              cacheNames
+                .filter((name) => name.startsWith("fleetflow-shell-"))
+                .map((name) => caches.delete(name)),
+            );
+          })
+          .catch((error: unknown) => {
+            console.error("Development service worker cleanup failed", error);
+          });
+      }
     }
 
     return () => {
