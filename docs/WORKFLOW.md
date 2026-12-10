@@ -34,6 +34,9 @@
 
 ## 4. Trip lifecycle
 
+Existing trip records are retained, but trip workflows are no longer exposed in the employee or
+admin interface.
+
 Allowed status transitions:
 
 ```text

@@ -110,7 +110,8 @@ company's configured time zone. Admins see company logs; employees see logs for 
 assigned to them. Since the shared-fleet policy assigns every company truck to every active
 employee, both roles see the same company daily-log history. History entries include truck
 registration and employee name. The admin overview displays the seven-day history; the admin
-daily-log page is for entering logs, while employee history remains on the employee workflow.
+daily-log page is for entering logs, while employees see the same history on Today (not on the
+daily-log entry page).
 The service calculates total distance and validates closing odometer values.
 
 ## 7. Dashboard

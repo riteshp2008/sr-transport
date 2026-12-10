@@ -4,7 +4,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   ClipboardCheck,
-  Route,
   ShieldCheck,
   Truck,
   Users,
@@ -23,9 +22,9 @@ const capabilities = [
     description: "Keep truck details and availability organized in one shared workspace.",
   },
   {
-    icon: Route,
-    title: "Follow every trip",
-    description: "Keep trip activity and route updates easy for the whole team to follow.",
+    icon: Users,
+    title: "Keep your team connected",
+    description: "Organize employee accounts and shared access to company trucks.",
   },
   {
     icon: ClipboardCheck,
@@ -83,9 +82,9 @@ export default function Home() {
               <span className="mt-1 block text-blue-700">moving forward.</span>
             </h1>
             <p className="mt-6 max-w-xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
-              FleetFlow brings vehicles, trips, and daily records together for
+              FleetFlow brings vehicles and daily records together for
               Shri Rokdeshwar Transport — clear tools for the people who keep
-              every journey on track.
+              daily operations on track.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <a
@@ -132,7 +131,7 @@ export default function Home() {
                   </h2>
                 </div>
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/10 text-amber-300">
-                  <Route className="h-5 w-5" aria-hidden="true" />
+                  <Truck className="h-5 w-5" aria-hidden="true" />
                 </span>
               </div>
 
@@ -188,8 +187,8 @@ export default function Home() {
               <div className="relative mt-4 grid grid-cols-3 gap-2">
                 {[
                   { icon: Truck, label: "Fleet" },
-                  { icon: Route, label: "Trips" },
                   { icon: ClipboardCheck, label: "Daily logs" },
+                  { icon: Users, label: "Team" },
                 ].map(({ icon: Icon, label }) => (
                   <div key={label} className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-2 py-3 text-xs font-semibold text-blue-50">
                     <Icon className="h-4 w-4 text-amber-300" aria-hidden="true" />
@@ -255,7 +254,7 @@ export default function Home() {
               </div>
               <h3 className="relative mt-7 text-xl font-bold tracking-tight text-slate-950">Employee workspace</h3>
               <p className="relative mt-2 max-w-md text-sm leading-6 text-slate-600">
-                Record a trip or daily log, browse the shared fleet, and review recent company activity.
+                Record truck readings, browse the shared fleet, and review the company&apos;s last seven days of activity.
               </p>
               <span className="relative mt-6 inline-flex items-center gap-2 text-sm font-bold text-amber-900">
                 Continue as employee <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" aria-hidden="true" />

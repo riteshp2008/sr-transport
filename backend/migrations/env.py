@@ -3,10 +3,10 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-from app.core.config import settings
-from app.models.base import Base
 import app.models  # noqa: F401
-
+from app.core.config import settings
+from app.core.database import _build_connect_args
+from app.models.base import Base
 
 config = context.config
 config.set_main_option("sqlalchemy.url", settings.database_url)
@@ -32,6 +32,7 @@ def run_migrations_online() -> None:
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
+        connect_args=_build_connect_args(),
         poolclass=pool.NullPool,
     )
     with connectable.connect() as connection:

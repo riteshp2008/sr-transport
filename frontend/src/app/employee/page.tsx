@@ -4,23 +4,17 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   ClipboardCheck,
-  MapPin,
-  Route,
   Truck,
 } from "lucide-react";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import type { DailyLogHistoryItem } from "@/types/daily-log";
-import type { AssignedTruck, Trip } from "@/types/employee";
+import type { AssignedTruck } from "@/types/employee";
 
 export default function EmployeeHome() {
   const trucks = useQuery({
     queryKey: ["employee-trucks"],
     queryFn: () => apiFetch<AssignedTruck[]>("/trucks"),
-  });
-  const trips = useQuery({
-    queryKey: ["employee-trips"],
-    queryFn: () => apiFetch<Trip[]>("/trips"),
   });
   const logs = useQuery({
     queryKey: ["daily-logs"],
@@ -28,8 +22,7 @@ export default function EmployeeHome() {
   });
 
   const activeTrucks = trucks.data?.filter((truck) => truck.is_active) ?? [];
-  const recentLogs = logs.data?.slice(0, 4) ?? [];
-  const recentTrips = trips.data?.slice(0, 3) ?? [];
+  const recentLogs = logs.data ?? [];
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -46,7 +39,7 @@ export default function EmployeeHome() {
               Your workday, organized.
             </h2>
             <p className="mt-2 max-w-xl text-sm leading-6 text-blue-100">
-              Start a trip, record your truck&apos;s daily reading, or check the latest fleet activity.
+              Record today&apos;s truck readings or review your company&apos;s latest daily logs.
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
@@ -58,17 +51,17 @@ export default function EmployeeHome() {
               Fill daily log
             </Link>
             <Link
-              href="/employee/trips"
+              href="/employee/trucks"
               className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
             >
-              <Route className="h-4 w-4" aria-hidden="true" />
-              Start a trip
+              <Truck className="h-4 w-4" aria-hidden="true" />
+              View company trucks
             </Link>
           </div>
         </div>
       </section>
 
-      <section aria-label="Your workspace summary" className="grid gap-3 sm:grid-cols-3">
+      <section aria-label="Your workspace summary" className="grid gap-3 sm:grid-cols-2">
         <Link
           href="/employee/trucks"
           className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:border-blue-200 hover:shadow-md"
@@ -78,23 +71,9 @@ export default function EmployeeHome() {
           </span>
           <span>
             <span className="block text-2xl font-bold text-slate-950">
-              {trucks.isLoading ? "—" : activeTrucks.length}
+              {trucks.isLoading ? "—" : trucks.error ? "!" : activeTrucks.length}
             </span>
             <span className="mt-0.5 block text-xs font-medium text-slate-500">Active company trucks</span>
-          </span>
-        </Link>
-        <Link
-          href="/employee/trips"
-          className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:border-blue-200 hover:shadow-md"
-        >
-          <span className="grid h-11 w-11 place-items-center rounded-xl bg-violet-50 text-violet-800">
-            <Route className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <span>
-            <span className="block text-2xl font-bold text-slate-950">
-              {trips.isLoading ? "—" : trips.data?.length ?? 0}
-            </span>
-            <span className="mt-0.5 block text-xs font-medium text-slate-500">Trips in your workspace</span>
           </span>
         </Link>
         <Link
@@ -106,7 +85,7 @@ export default function EmployeeHome() {
           </span>
           <span>
             <span className="block text-2xl font-bold text-slate-950">
-              {logs.isLoading ? "—" : logs.data?.length ?? 0}
+              {logs.isLoading ? "—" : logs.error ? "!" : logs.data?.length ?? 0}
             </span>
             <span className="mt-0.5 block text-xs font-medium text-slate-500">Logs from the last 7 days</span>
           </span>
@@ -118,10 +97,10 @@ export default function EmployeeHome() {
           <div className="flex items-center justify-between gap-4">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-700">Recent activity</p>
-              <h3 className="mt-2 text-lg font-bold text-slate-950">Daily log history</h3>
+              <h3 className="mt-2 text-lg font-bold text-slate-950">Daily logs · last 7 days</h3>
             </div>
             <Link href="/employee/daily-log" className="inline-flex items-center gap-1.5 text-sm font-bold text-blue-800 hover:text-blue-950">
-              Open logs <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              Record today&apos;s log <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
           {logs.isLoading ? (
@@ -131,14 +110,21 @@ export default function EmployeeHome() {
               ))}
             </div>
           ) : logs.error ? (
-            <p role="alert" className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
-              Daily logs could not be loaded: {logs.error.message}
-            </p>
+            <div role="alert" className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+              <p>Daily logs could not be loaded: {logs.error.message}</p>
+              <button
+                type="button"
+                onClick={() => void logs.refetch()}
+                className="mt-2 font-semibold underline"
+              >
+                Try again
+              </button>
+            </div>
           ) : recentLogs.length === 0 ? (
             <div className="mt-5 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-5">
               <p className="font-semibold text-slate-800">No recent logs yet</p>
               <p className="mt-1 text-sm leading-6 text-slate-500">
-                Company daily-log entries from the last seven days will appear here.
+                Daily-log entries from today and the previous six days will appear here.
               </p>
               <Link href="/employee/daily-log" className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-blue-800">
                 Submit a daily log <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -164,6 +150,9 @@ export default function EmployeeHome() {
                       })}
                       <span className="mx-1.5">·</span>
                       {log.activity_type.replaceAll("_", " ").toLowerCase()}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Odometer {log.opening_odometer}–{log.closing_odometer} km
                     </p>
                   </div>
                   <span className="shrink-0 text-right">
@@ -191,9 +180,16 @@ export default function EmployeeHome() {
           {trucks.isLoading ? (
             <div className="mt-5 h-32 animate-pulse rounded-2xl bg-slate-100" aria-label="Loading trucks" />
           ) : trucks.error ? (
-            <p role="alert" className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
-              Trucks could not be loaded: {trucks.error.message}
-            </p>
+            <div role="alert" className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+              <p>Trucks could not be loaded: {trucks.error.message}</p>
+              <button
+                type="button"
+                onClick={() => void trucks.refetch()}
+                className="mt-2 font-semibold underline"
+              >
+                Try again
+              </button>
+            </div>
           ) : activeTrucks.length === 0 ? (
             <p className="mt-5 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">
               No active company trucks are available yet. Contact your administrator.
@@ -219,52 +215,6 @@ export default function EmployeeHome() {
         </article>
       </section>
 
-      <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-700">On the move</p>
-            <h3 className="mt-2 text-lg font-bold text-slate-950">Recent trips</h3>
-          </div>
-          <Link href="/employee/trips" className="inline-flex items-center gap-1.5 text-sm font-bold text-blue-800 hover:text-blue-950">
-            Manage trips <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </div>
-        {trips.isLoading ? (
-          <div className="mt-4 h-20 animate-pulse rounded-2xl bg-slate-100" aria-label="Loading trips" />
-        ) : trips.error ? (
-          <p role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
-            Trips could not be loaded: {trips.error.message}
-          </p>
-        ) : recentTrips.length === 0 ? (
-          <div className="mt-4 flex flex-col gap-3 rounded-2xl bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-slate-600">No trip records are available in your workspace.</p>
-            <Link href="/employee/trips" className="inline-flex items-center gap-2 text-sm font-bold text-blue-800">
-              Start a trip <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </div>
-        ) : (
-          <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {recentTrips.map((trip) => (
-              <article key={trip.id} className="rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="grid h-8 w-8 place-items-center rounded-lg bg-white text-slate-600">
-                    <MapPin className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-600">
-                    {trip.status.replaceAll("_", " ").toLowerCase()}
-                  </span>
-                </div>
-                <p className="mt-3 text-sm font-bold text-slate-900">
-                  {trip.starting_location} <span className="text-slate-400">to</span> {trip.destination}
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  Odometer {trip.current_odometer} km
-                </p>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
     </div>
   );
 }

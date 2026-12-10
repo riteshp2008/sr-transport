@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ClipboardCheck, LayoutDashboard, Route, Truck } from "lucide-react";
+import { ClipboardCheck, LayoutDashboard, Truck } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { OfflineStatus } from "@/components/offline-status";
@@ -11,7 +11,6 @@ import { LogoutButton } from "@/components/logout-button";
 const navigation = [
   { label: "Today", href: "/employee", icon: LayoutDashboard },
   { label: "Trucks", href: "/employee/trucks", icon: Truck },
-  { label: "Trips", href: "/employee/trips", icon: Route },
   { label: "Daily Log", href: "/employee/daily-log", icon: ClipboardCheck },
 ];
 
@@ -72,7 +71,7 @@ export default function EmployeeLayout({
         </main>
         <nav
           aria-label="Employee navigation"
-          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-slate-200 bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] pt-2 shadow-[0_-8px_24px_rgba(16,36,59,0.08)] backdrop-blur-xl lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-slate-200 bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] pt-2 shadow-[0_-8px_24px_rgba(16,36,59,0.08)] backdrop-blur-xl lg:hidden"
         >
           {navigation.map(({ label, href, icon: Icon }) => {
             const isActive = pathname === href;

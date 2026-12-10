@@ -6,10 +6,8 @@ import {
   ArrowRight,
   CheckCircle2,
   ClipboardCheck,
-  Clock3,
   FileBarChart,
   Plus,
-  Route,
   Truck,
   Users,
   Wrench,
@@ -93,20 +91,20 @@ export default function AdminDashboard() {
       tone: "blue",
     },
     {
-      label: "Open trips",
-      value: String(data.active_trips),
-      detail: `${data.pending_trips} planned and ready`,
-      icon: Route,
-      href: "/admin/reports",
+      label: "Employee accounts",
+      value: String(data.total_employees),
+      detail: "Across this company",
+      icon: Users,
+      href: "/admin/employees",
       tone: "violet",
     },
     {
-      label: "Delayed trips",
-      value: String(data.delayed_trips),
-      detail: data.delayed_trips ? "Review routes that need attention" : "No delayed routes",
-      icon: Clock3,
-      href: "/admin/reports",
-      tone: data.delayed_trips ? "amber" : "green",
+      label: "Logs this week",
+      value: logs.isSuccess ? String(logs.data.length) : logs.isError ? "—" : "…",
+      detail: logs.error ? "History could not be loaded" : "Recorded in the last seven days",
+      icon: ClipboardCheck,
+      href: "#seven-day-log-heading",
+      tone: logs.error ? "rose" : "green",
     },
     {
       label: "Daily logs missing",
@@ -119,13 +117,6 @@ export default function AdminDashboard() {
   ] as const;
 
   const attentionItems = [
-    {
-      title: "Delayed trips",
-      count: data.delayed_trips,
-      detail: "Check delayed journeys and update their status.",
-      href: "/admin/reports",
-      icon: Clock3,
-    },
     {
       title: "Missing daily logs",
       count: data.missing_daily_submissions,
@@ -157,7 +148,7 @@ export default function AdminDashboard() {
               Your operation, at a glance.
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">
-              Fleet readiness, trip progress, and daily submissions — all in one clear view.
+              Fleet readiness and daily submissions — all in one clear view.
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
@@ -194,11 +185,9 @@ export default function AdminDashboard() {
                     ? "bg-blue-50 text-blue-700"
                     : tone === "violet"
                       ? "bg-violet-50 text-violet-700"
-                      : tone === "amber"
-                        ? "bg-amber-50 text-amber-700"
-                        : tone === "rose"
-                          ? "bg-rose-50 text-rose-700"
-                          : "bg-emerald-50 text-emerald-700"
+                    : tone === "rose"
+                      ? "bg-rose-50 text-rose-700"
+                      : "bg-emerald-50 text-emerald-700"
                 }`}
               >
                 <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -339,7 +328,7 @@ export default function AdminDashboard() {
         </article>
       </section>
 
-      <section className="grid gap-5 xl:grid-cols-2">
+      <section>
         <article className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex items-center justify-between gap-4">
             <div>
@@ -358,7 +347,7 @@ export default function AdminDashboard() {
               <div>
                 <p className="font-semibold text-emerald-950">You&apos;re all caught up</p>
                 <p className="mt-0.5 text-sm text-emerald-800">
-                  No delayed trips, missing logs, or maintenance vehicles to review.
+                  No missing daily logs or maintenance vehicles to review.
                 </p>
               </div>
             </div>
@@ -387,36 +376,6 @@ export default function AdminDashboard() {
               ))}
             </div>
           )}
-        </article>
-
-        <article className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-700">Trip activity</p>
-              <h3 className="mt-2 text-lg font-bold text-slate-950">Trip pipeline</h3>
-            </div>
-            <Link
-              href="/admin/reports"
-              className="inline-flex items-center gap-1.5 text-sm font-bold text-blue-800 hover:text-blue-950"
-            >
-              Reports <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </div>
-          <div className="mt-5 grid grid-cols-3 gap-3">
-            {[
-              { label: "Planned", value: data.pending_trips, tone: "bg-blue-50 text-blue-800" },
-              { label: "Open", value: data.active_trips, tone: "bg-amber-50 text-amber-800" },
-              { label: "Completed", value: data.completed_trips, tone: "bg-emerald-50 text-emerald-800" },
-            ].map(({ label, value, tone }) => (
-              <div key={label} className="rounded-2xl bg-slate-50 p-3.5 sm:p-4">
-                <span className={`inline-flex rounded-lg px-2 py-1 text-[10px] font-bold uppercase tracking-wide ${tone}`}>
-                  {label}
-                </span>
-                <p className="mt-3 text-2xl font-bold text-slate-950">{value}</p>
-                <p className="mt-1 text-xs text-slate-500">{label} trips</p>
-              </div>
-            ))}
-          </div>
         </article>
       </section>
 

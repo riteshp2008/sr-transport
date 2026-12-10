@@ -37,6 +37,10 @@ only when the project uses legacy HS256 signing. Never expose either value throu
 .\.venv312\Scripts\python.exe -m alembic upgrade head
 ```
 
+Alembic uses the same verified TLS settings as the backend. For Supabase, use a
+`postgresql+pg8000://` migration URL and set `DATABASE_SSLROOTCERT` to the official CA
+certificate; do not disable certificate or hostname verification.
+
 4. Verify migration head:
 
 ```powershell
