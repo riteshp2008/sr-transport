@@ -2,7 +2,12 @@ import { loadEnvConfig } from "@next/env";
 import type { NextConfig } from "next";
 import path from "node:path";
 
-loadEnvConfig(path.resolve(process.cwd(), ".."));
+loadEnvConfig(
+  path.resolve(process.cwd(), ".."),
+  process.env.NODE_ENV === "development",
+  undefined,
+  true,
+);
 
 const nextConfig: NextConfig = {
   /* config options here */
